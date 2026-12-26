@@ -123,7 +123,8 @@ def _sanitize(soup, warnings):
     # Handle simple embedded stylesheet rules before discarding the styles.
     excluded = list(soup.select(
         "script, style, template, noscript, [hidden], [aria-hidden=true i], "
-        "nav, footer, [role=navigation i], [role=contentinfo i]"
+        "nav, footer, [role=navigation i], [role=contentinfo i], "
+        "header.site-header, header.masthead, aside.related-links"
     ))
     excluded.extend(tag for tag in soup.select("[style]") if _hidden(tag["style"]))
     for style in soup.find_all("style"):
@@ -249,7 +250,10 @@ def _parse(html):
         while content:
             end = len(content)
             if kind == "section" and end > 4000:
-                end = content.rfind("\n", 1000, 4001)
+                sentence_ends = list(re.finditer(r"[.!?](?=\s)", content[1000:4000]))
+                end = 1000 + sentence_ends[-1].end() if sentence_ends else -1
+                if end < 0:
+                    end = content.rfind("\n", 1000, 4001)
                 if end < 0:
                     end = content.rfind(" ", 1000, 4001)
                 if end < 0:
@@ -473,18 +477,21 @@ def inspect_url(url: str, query: str, account=None) -> dict:
         _, slices, warnings = _page(url, account)
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         return {"outline": [], "warnings": [_failure(exc)]}
-    terms = _terms(query)
-    numeric = bool(terms & set("assets inventories inventory price prices pricing cost rates dates date revenue total amount balance numbers figures fees schedule population populations many".split())
+    terms = {"quantity" if term == "quantities" else term for term in _terms(query)}
+    numeric = bool(terms & set("assets inventories inventory price prices pricing cost rates dates date revenue total amount balance numbers figures fees schedule population populations many version".split())
                    or any(t.isdigit() for t in terms))
 
     def score(item):
-        content_terms = _terms(item["content"])
-        title_terms = _terms(item["title"])
+        content_terms = {"quantity" if term == "quantities" else term
+                         for term in _terms(item["content"])}
+        title_terms = {"quantity" if term == "quantities" else term
+                       for term in _terms(item["title"])}
         overlap = len(terms & content_terms)
         title = len(terms & title_terms)
         semantic_match = bool((terms - {term for term in terms if term.isdigit()})
                               & (content_terms | title_terms))
-        table_bonus = 3 if numeric and item["kind"] == "table" and semantic_match else 0
+        table_bonus = 3 if (item["kind"] == "table" and semantic_match
+                            and (numeric or overlap >= 2)) else 0
         return overlap + 2 * title + table_bonus
 
     ranked = sorted(slices.values(), reverse=True, key=score)

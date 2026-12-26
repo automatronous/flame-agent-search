@@ -422,6 +422,119 @@ class Player3ReaderTest(unittest.TestCase):
         self.assertEqual(data["outline"][0]["kind"], "section")
         self.assertEqual(data["outline"][0]["title"], "Demographic overview")
 
+    def test_olympics_country_medal_table_outranks_neutral_overview(self):
+        html = """
+        <h2>Olympics</h2><p>This page summarizes the competition and participating nations.</p>
+        <table><caption>Medal table</caption>
+          <tr><th>Country</th><th>Medals</th></tr>
+          <tr><td>Canada</td><td>24</td></tr><tr><td>Japan</td><td>20</td></tr>
+        </table>
+        """
+
+        data = self._inspect_html(html, "Olympics medals by country")
+
+        self.assertEqual(data["outline"][0]["kind"], "table")
+        self.assertEqual(data["outline"][0]["title"], "Medal table")
+
+    def test_inventory_quantities_matches_singular_quantity_header(self):
+        html = """
+        <h2>Inventory</h2><p>Current product stock is listed below.</p>
+        <table><caption>Stock report</caption>
+          <tr><th>Item</th><th>Quantity</th></tr><tr><td>Widget</td><td>50</td></tr>
+        </table>
+        """
+
+        data = self._inspect_html(html, "inventory quantities")
+
+        self.assertEqual(data["outline"][0]["kind"], "table")
+        self.assertEqual(data["outline"][0]["title"], "Stock report")
+
+    def test_world_cup_goals_table_outranks_neutral_overview(self):
+        html = """
+        <h2>World Cup</h2><p>This page summarizes teams and tournament history.</p>
+        <table><caption>Team statistics</caption>
+          <tr><th>Team</th><th>Goals</th></tr><tr><td>Argentina</td><td>15</td></tr>
+        </table>
+        """
+
+        data = self._inspect_html(html, "World Cup goals by team")
+
+        self.assertEqual(data["outline"][0]["kind"], "table")
+        self.assertEqual(data["outline"][0]["title"], "Team statistics")
+
+    def test_monthly_cost_query_ranks_relevant_pricing_table(self):
+        html = """
+        <h2>Plans</h2><p>Compare the available options.</p>
+        <table><caption>Monthly pricing</caption>
+          <tr><th>Plan</th><th>Monthly Cost</th></tr><tr><td>Basic</td><td>$25</td></tr>
+        </table>
+        """
+
+        data = self._inspect_html(html, "monthly costs")
+
+        self.assertEqual(data["outline"][0]["kind"], "table")
+        self.assertEqual(data["outline"][0]["title"], "Monthly pricing")
+
+    def test_release_version_query_ranks_version_history_table(self):
+        html = """
+        <h2>Release notes</h2><p>Past changes are summarized here.</p>
+        <table><caption>History</caption>
+          <tr><th>Version</th><th>Released</th></tr><tr><td>7.8</td><td>2025-04-01</td></tr>
+        </table>
+        """
+
+        data = self._inspect_html(html, "release version")
+
+        self.assertEqual(data["outline"][0]["kind"], "table")
+        self.assertEqual(data["outline"][0]["title"], "History")
+
+    def test_long_section_chunks_keep_heading_and_later_answer_ranks_first(self):
+        lead = "Background detail for this report. " * 150
+        tail = "The distinctive widget answer is 123 units in the final inventory row."
+        slices, _ = reader._parse(f"<h2>Product report</h2><p>{lead}{tail}</p>")
+
+        with patch("reader._page", return_value=(b"", slices, [])):
+            data = reader.inspect_url(URL, "distinctive widget answer")
+
+        answer = data["outline"][0]
+        self.assertEqual(answer["title"], "Product report")
+        self.assertIn("distinctive widget answer", slices[answer["slice_id"]]["content"])
+        self.assertGreaterEqual(len(data["outline"]), 2)
+        self.assertTrue(all(item["title"] == "Product report" for item in data["outline"]))
+        self.assertEqual(len({item["slice_id"] for item in data["outline"]}), len(data["outline"]))
+        self.assertEqual(len({item["preview"] for item in data["outline"]}), len(data["outline"]))
+
+    def test_long_section_chunk_boundary_prefers_sentence_end(self):
+        text = "Sentence one has relevant context. " * 180
+        slices, _ = reader._parse(f"<h2>Long report</h2><p>{text}Final sentence ends here.</p>")
+        chunks = [item["content"] for item in slices.values() if item["kind"] == "section"]
+
+        self.assertGreaterEqual(len(chunks), 2)
+        self.assertLessEqual(max(map(len, chunks)), 4000)
+        self.assertTrue(chunks[0].rstrip().endswith("."))
+
+    def test_site_chrome_and_related_links_are_removed_but_article_details_remain(self):
+        html = """
+        <header class="site-header"><span>Flame News</span><nav>Home Latest Search</nav></header>
+        <main><article>
+          <header class="article-header"><p>Byline: Ada Lovelace</p></header>
+          <h1>Research report</h1><p>Main findings are described here.</p>
+          <aside class="related-links"><a href="/other">Related story</a><a href="/more">More coverage</a></aside>
+          <aside class="methodology"><h2>Methodology</h2><p>Sample size was 240 with a 3% margin of error.</p></aside>
+        </article></main>
+        """
+
+        slices, _ = reader._parse(html)
+        content = "\n".join(item["content"] for item in slices.values())
+
+        self.assertNotIn("Flame News", content)
+        self.assertNotIn("Related story", content)
+        self.assertNotIn("More coverage", content)
+        self.assertNotIn("Home Latest Search", content)
+        self.assertIn("Byline: Ada Lovelace", content)
+        self.assertIn("Sample size was 240", content)
+        self.assertIn("3% margin of error", content)
+
 
 if __name__ == "__main__":
     unittest.main()
