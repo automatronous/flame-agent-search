@@ -1,0 +1,830 @@
+INFO:     Started server process [409598]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8787 (Press CTRL+C to quit)
+Resume handle (keep private): e7c4843c-eae3-47d9-b0b4-987cd14062d8.ko8CFPLIJzxKWIGhekYd0PFyWPJ5wC0uytamZN-uxVE
+Result (keep private): https://bench.hack.produck.dev/run#e7c4843c-eae3-47d9-b0b4-987cd14062d8.ko8CFPLIJzxKWIGhekYd0PFyWPJ5wC0uytamZN-uxVE
+running: 0 of 55 tasks played
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 9 candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+running: 1 of 55 tasks played
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 2 of 55 tasks played
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+running: 3 of 55 tasks played
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 4 of 55 tasks played
+ddgs attempt 1 failed (TimeoutException): error sending request for url ([url] > operation timed out
+ddgs returned no candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 5 of 55 tasks played
+ddgs attempt 1 failed (DDGSException): No results found.
+ddgs returned no candidates
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 6 of 55 tasks played
+tavily succeeded: 20 candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 7 of 55 tasks played
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 8 of 55 tasks played
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+running: 9 of 55 tasks played
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 10 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+running: 11 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+running: 12 of 55 tasks played
+tavily succeeded: 20 candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+ddgs attempt 1 failed (DDGSException): No results found.
+ddgs returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+Ignoring wrong pointing object 7 0 (offset 0)
+Ignoring wrong pointing object 15 0 (offset 0)
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+running: 13 of 55 tasks played
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 14 of 55 tasks played
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+ddgs attempt 1 failed (DDGSException): No results found.
+ddgs returned no candidates
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+running: 15 of 55 tasks played
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+FindResponse failed (TimeoutError)
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+running: 16 of 55 tasks played
+ddgs attempt 1 failed (TimeoutException): error sending request for url ([url] > operation timed out
+ddgs returned no candidates
+Ignoring wrong pointing object 22 0 (offset 0)
+Ignoring wrong pointing object 24 0 (offset 0)
+Ignoring wrong pointing object 61 0 (offset 0)
+Ignoring wrong pointing object 63 0 (offset 0)
+Ignoring wrong pointing object 87 0 (offset 0)
+Ignoring wrong pointing object 104 0 (offset 0)
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+running: 17 of 55 tasks played
+ddgs shared lookup timed out
+ddgs shared lookup timed out
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+ddgs attempt 1 failed (TimeoutException): error sending request for url ([url] > operation timed out
+ddgs returned no candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+InspectResponse failed (TimeoutError)
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+running: 18 of 55 tasks played
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+running: 19 of 55 tasks played
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+ddgs shared lookup timed out
+ddgs shared lookup timed out
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+running: 20 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+ddgs attempt 1 failed (DDGSException): No results found.
+ddgs returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+running: 21 of 55 tasks played
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+ddgs succeeded: 7 candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 22 of 55 tasks played
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+running: 23 of 55 tasks played
+bing succeeded: 10 candidates
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+ddgs attempt 1 failed (TimeoutException): error decoding response body > request or response body error > operation timed out
+ddgs returned no candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+InspectResponse failed (TimeoutError)
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 24 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 25 of 55 tasks played
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 26 of 55 tasks played
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+tavily succeeded: 20 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+ddgs attempt 1 failed (DDGSException): No results found.
+ddgs returned no candidates
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 27 of 55 tasks played
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+running: 28 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+running: 29 of 55 tasks played
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+bing succeeded: 9 candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 30 of 55 tasks played
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 31 of 55 tasks played
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+ddgs attempt 1 failed (DDGSException): No results found.
+ddgs returned no candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+running: 32 of 55 tasks played
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+running: 33 of 55 tasks played
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+running: 34 of 55 tasks played
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 35 of 55 tasks played
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 36 of 55 tasks played
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 37 of 55 tasks played
+ddgs attempt 1 failed (DDGSException): No results found.
+ddgs returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+running: 38 of 55 tasks played
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+running: 39 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+running: 40 of 55 tasks played
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+running: 41 of 55 tasks played
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+ddgs attempt 1 failed (DDGSException): No results found.
+ddgs returned no candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 42 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+tavily failed (ReadTimeout): The read operation timed out
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+ddgs attempt 1 failed (DDGSException): No results found.
+ddgs returned no candidates
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (RuntimeError): HTTP 202: no search results available
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+running: 43 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+running: 44 of 55 tasks played
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 45 of 55 tasks played
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+running: 46 of 55 tasks played
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 47 of 55 tasks played
+tavily succeeded: 20 candidates
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 48 of 55 tasks played
+running: 50 of 55 tasks played
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56512 - "POST /find HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+running: 51 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56512 - "POST /open HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+wikipedia failed (ConnectTimeout): _ssl.c:1067: The handshake operation timed out
+sitemap returned no candidates
+INFO:     127.0.0.1:56490 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56526 - "POST /find HTTP/1.1" 200 OK
+running: 52 of 55 tasks played
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "POST /inspect HTTP/1.1" 200 OK
+tavily succeeded: 20 candidates
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 53 of 55 tasks played
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:56512 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56490 - "POST /open HTTP/1.1" 200 OK
+running: 54 of 55 tasks played
+ddgs succeeded: 7 candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:56502 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58552 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58552 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56502 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58548 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58548 - "POST /open HTTP/1.1" 200 OK
+grading: 55 of 55 tasks played
+solved 14 of 55
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [409598]

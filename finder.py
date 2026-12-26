@@ -23,7 +23,6 @@ from ddgs.exceptions import DDGSException
 import reader
 
 log = logging.getLogger(__name__)
-# Uvicorn configures its own loggers but may leave application INFO logs hidden.
 if not log.hasHandlers():
     log.addHandler(logging.StreamHandler())
     log.setLevel(logging.INFO)
@@ -41,16 +40,59 @@ _ROLES = {
 _DATE = re.compile(r"(?<!\d)((?:19|20)\d{2})(?:[-/.](\d{1,2})[-/.](\d{1,2}))?(?!\d)")
 _VERSION = re.compile(r"\b(?:v|version[ -]*|edition[ -]*)(\d{1,4}(?:\.\d{1,4})*)\b", re.I)
 _NUMBERED_VERSION = re.compile(r"(?<!\d)(\d{1,3}\.\d{1,4}(?:\.\d{1,4})*)(?!\d)")
-_SPAM = re.compile(r"\b(?:affiliate|sponsored|coupons?|listicle|advertorial|bestreviews|top\s*\d+|best\s+\d+|buying guide|reviewspam)\b")
-_PRIMARY = re.compile(r"\b(?:official|documentation|docs|court opinion|original research|peer reviewed|proceedings|engineering blog|benchmark(?: methodology)?|technical report|conference)\b")
+_SPAM = re.compile(
+    r"\b(?:affiliate|sponsored|coupons?|listicle|advertorial|bestreviews|top\s*\d+|best\s+\d+|buying guide|reviewspam)\b"
+)
 _RECENT_TERMS = {"latest", "newest", "recent", "current", "updated", "version", "release"}
-_GENERIC_QUERY_TERMS = {"docs", "documentation", "guide", "tutorial", "official", "latest",
-                        "newest", "recent", "current", "updated", "version", "release", "python"}
-_PRIMARY_DOMAINS = ("wikipedia.org", "sec.gov", "courtlistener.com", "law.cornell.edu", "justia.com", "supremecourt.gov",
-                    "aclanthology.org", "djangoproject.com", "go.dev", "ruby-lang.org", "sqlite.org",
-                    "developers.cloudflare.com", "requests.readthedocs.io", "docs.python.org",
-                    "docs.python-requests.org")
-_NOISE_DOMAINS = ("dev.to", "medium.com", "reddit.com", "quora.com", "blogspot.com", "wordpress.com", "saasworthy.com", "g2.com", "capterra.com")
+_GENERIC_QUERY_TERMS = {
+    "docs",
+    "documentation",
+    "guide",
+    "tutorial",
+    "official",
+    "latest",
+    "newest",
+    "recent",
+    "current",
+    "updated",
+    "version",
+    "release",
+    "python",
+}
+_PRIMARY_DOMAINS = (
+    "wikipedia.org",
+    "sec.gov",
+    "law.cornell.edu",
+    "supremecourt.gov",
+    "tile.loc.gov",
+    "aclanthology.org",
+    "djangoproject.com",
+    "go.dev",
+    "ruby-lang.org",
+    "sqlite.org",
+    "postgresql.org",
+    "iana.org",
+    "rfc-editor.org",
+    "datatracker.ietf.org",
+    "peps.python.org",
+    "statcan.gc.ca",
+    "census.gov",
+    "developers.cloudflare.com",
+    "requests.readthedocs.io",
+    "docs.python.org",
+    "docs.python-requests.org",
+)
+_NOISE_DOMAINS = (
+    "dev.to",
+    "medium.com",
+    "reddit.com",
+    "quora.com",
+    "blogspot.com",
+    "wordpress.com",
+    "saasworthy.com",
+    "g2.com",
+    "capterra.com",
+)
 _NON_ENGLISH = re.compile(r"(?:^|/)(?:zh[-_](?:tw|cn)|ja)(?:/|$)", re.I)
 _NON_ENGLISH_DOMAINS = ("csdn.net", "cnblogs.com")
 
@@ -60,7 +102,10 @@ def _dates(text):
     stamps = re.findall(
         r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+\d{1,2}\s+"
         r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+"
-        r"\d{4}(?:\s+\d{2}:\d{2}(?::\d{2})?\s+GMT)?\b", text, re.I)
+        r"\d{4}(?:\s+\d{2}:\d{2}(?::\d{2})?\s+GMT)?\b",
+        text,
+        re.I,
+    )
     for stamp in stamps:
         try:
             dates.append(parsedate_to_datetime(stamp).date())
@@ -85,13 +130,34 @@ def _extract(response):
             if isinstance(row, dict):
                 link = row.get("url") or row.get("href") or row.get("link")
                 if link:
-                    yield (urljoin(base, link), row.get("title") or link,
-                           " ".join(str(value) for value in (
-                               row.get("snippet") or row.get("body") or "",
-                               next((row.get(key) for key in (
-                                   "date", "datePublished", "published", "published_date",
-                                   "last_updated", "updated_at", "dateModified") if row.get(key)), ""),
-                               row.get("version") or row.get("edition") or "") if value))
+                    yield (
+                        urljoin(base, link),
+                        row.get("title") or link,
+                        " ".join(
+                            str(value)
+                            for value in (
+                                row.get("snippet") or row.get("body") or "",
+                                next(
+                                    (
+                                        row.get(key)
+                                        for key in (
+                                            "date",
+                                            "datePublished",
+                                            "published",
+                                            "published_date",
+                                            "last_updated",
+                                            "updated_at",
+                                            "dateModified",
+                                        )
+                                        if row.get(key)
+                                    ),
+                                    "",
+                                ),
+                                row.get("version") or row.get("edition") or "",
+                            )
+                            if value
+                        ),
+                    )
         return
     soup = reader._document(text, response.headers.get("content-type", ""))
     reader._sanitize(soup, set())
@@ -102,7 +168,9 @@ def _extract(response):
         url = urljoin(base, href)
         if urldefrag(url)[0] == urldefrag(base)[0]:
             continue
-        title = link.get_text(" ", strip=True) or link.get("title") or link.get("aria-label") or href
+        title = (
+            link.get_text(" ", strip=True) or link.get("title") or link.get("aria-label") or href
+        )
         parent = link.find_parent(["article", "li", "tr", "p", "div"])
         snippet = ""
         if parent and len(parent.find_all("a", limit=3)) < 3:
@@ -120,15 +188,16 @@ def _site(url, query, account, role=None, freshness=None):
     try:
         first = reader._fetch(url, account, timeout=1.2)
         rows.extend(_extract(first))
-        field = re.search(r"""<input\b[^>]*\bname\s*=\s*["']?(q|query|search|keyword|s)\b""",
-                          first.text, re.I)
+        field = re.search(
+            r"""<input\b[^>]*\bname\s*=\s*["']?(q|query|search|keyword|s)\b""",
+            first.text,
+            re.I,
+        )
         if field:
             param = field.group(1)
     except (httpx.HTTPError, ValueError) as exc:
         _failure("site", exc)
     rendered_once = False
-    # A benchmark source is authoritative: query it once and never supplement
-    # or replace its candidates with public web results.
     for candidate in [reader._clean(str(query))]:
         remaining = 2.8 - (monotonic() - start)
         if remaining <= 0.15:
@@ -144,8 +213,12 @@ def _site(url, query, account, role=None, freshness=None):
             extracted = list(_extract(response))
             rows = extracted + rows
             remaining = 2.8 - (monotonic() - start)
-            if (not extracted and not rendered_once and "<script" in response.text.lower()
-                    and remaining > 1):
+            if (
+                not extracted
+                and not rendered_once
+                and "<script" in response.text.lower()
+                and remaining > 1
+            ):
                 final = str(response.url)
                 credentials = account if reader._origin(final) == reader._origin(url) else None
                 rendered = reader._render(final, credentials, remaining)
@@ -170,7 +243,6 @@ _next_start = {}
 
 
 def _pace(backend, deadline, gap):
-    """Space fallback starts too, without holding locks during sleep or I/O."""
     with _fallback_lock:
         now = monotonic()
         start = max(now, _next_start.get(backend, now))
@@ -182,7 +254,6 @@ def _pace(backend, deadline, gap):
 
 
 def _failure(backend, exc):
-    # Do not expose API credentials or URLs containing private search terms.
     message = " ".join(str(exc).split())
     for name in ("TAVILY_API_KEY", "EXA_API_KEY"):
         key = os.getenv(name)
@@ -193,7 +264,6 @@ def _failure(backend, exc):
 
 
 def _cached(backend, query, fetch, deadline):
-    """Share raw candidates across roles, including concurrent cache misses."""
     normalized = unicodedata.normalize("NFKC", query).casefold()
     key = backend, _REGION, " ".join(normalized.split())
     with _cache_lock:
@@ -228,7 +298,6 @@ def _cached(backend, query, fetch, deadline):
     except Exception as exc:
         _failure(backend, exc)
     finally:
-        # Briefly cache misses so retries from other roles don't create a burst.
         with _cache_lock:
             _cache[key] = (monotonic() + (_CACHE_TTL if rows else 15), rows)
             _cache.move_to_end(key)
@@ -252,7 +321,6 @@ def _hits(items):
 def _ddgs(query, deadline):
     global _next_ddgs
     for attempt in range(2):
-        # Skip a busy fallback instead of queuing behind other searches.
         wait = min(0.1, deadline - monotonic())
         if wait <= 0 or not _ddgs_lock.acquire(timeout=wait):
             raise TimeoutError("DDGS queue full; using fallback")
@@ -272,7 +340,6 @@ def _ddgs(query, deadline):
             _failure("ddgs attempt 1", exc)
         finally:
             _ddgs_lock.release()
-        # Backoff never holds either mutex.
         backoff = uniform(0.5, 1.2)
         if monotonic() + backoff + 0.3 >= deadline:
             return []
@@ -285,8 +352,12 @@ def _web(query, deadline=None):
 
 
 def _ddg_html(query, timeout):
-    response = httpx.get("https://html.duckduckgo.com/html/", params={"q": query, "kl": _REGION},
-                         headers={"User-Agent": reader._USER_AGENT}, timeout=timeout)
+    response = httpx.get(
+        "https://html.duckduckgo.com/html/",
+        params={"q": query, "kl": _REGION},
+        headers={"User-Agent": reader._USER_AGENT},
+        timeout=timeout,
+    )
     response.raise_for_status()
     if response.status_code == 202:
         raise RuntimeError("HTTP 202: no search results available")
@@ -304,10 +375,12 @@ def _ddg_html(query, timeout):
 
 
 def _wikipedia(query, timeout):
-    response = httpx.get("https://en.wikipedia.org/w/api.php",
-                         params={"action": "opensearch", "search": query, "limit": 5, "format": "json"},
-                         headers={"User-Agent": "FlameAgentSearch/1.0 (https://github.com/automatronous/flame-agent-search)"},
-                         timeout=timeout)
+    response = httpx.get(
+        "https://en.wikipedia.org/w/api.php",
+        params={"action": "opensearch", "search": query, "limit": 5, "format": "json"},
+        headers={"User-Agent": "FlameAgentSearch/1.0 (https://github.com/automatronous/flame-agent-search)"},
+        timeout=timeout,
+    )
     response.raise_for_status()
     _, titles, descriptions, urls = response.json()
     for i, (title, url) in enumerate(zip(titles, urls)):
@@ -316,19 +389,29 @@ def _wikipedia(query, timeout):
 
 def _paid(provider, key, query, timeout):
     if provider == "tavily":
-        response = httpx.post("https://api.tavily.com/search", headers={"Authorization": f"Bearer {key}"},
-                              json={"query": query, "max_results": 20}, timeout=timeout)
+        response = httpx.post(
+            "https://api.tavily.com/search",
+            headers={"Authorization": f"Bearer {key}"},
+            json={"query": query, "max_results": 20},
+            timeout=timeout,
+        )
     else:
-        response = httpx.post("https://api.exa.ai/search", headers={"x-api-key": key},
-                              json={"query": query, "numResults": 20}, timeout=timeout)
+        response = httpx.post(
+            "https://api.exa.ai/search",
+            headers={"x-api-key": key},
+            json={"query": query, "numResults": 20},
+            timeout=timeout,
+        )
     response.raise_for_status()
     return _hits(response.json()["results"])
 
 
 def _bing(query):
-    """Fetch Bing RSS results for the first free search attempt."""
-    target = str(httpx.URL("https://www.bing.com/search").copy_set_param("q", query)
-                 .copy_set_param("format", "rss"))
+    target = str(
+        httpx.URL("https://www.bing.com/search")
+        .copy_set_param("q", query)
+        .copy_set_param("format", "rss")
+    )
     response = reader._fetch(target, timeout=1.4)
     try:
         root = ET.fromstring(response.text)
@@ -340,21 +423,26 @@ def _bing(query):
         link = (item.findtext("link") or "").strip()
         if link:
             title = (item.findtext("title") or link).strip()
-            snippet = " ".join(value.strip() for value in (
-                item.findtext("description") or "", item.findtext("pubDate") or "") if value.strip())
+            snippet = " ".join(
+                value.strip()
+                for value in (item.findtext("description") or "", item.findtext("pubDate") or "")
+                if value.strip()
+            )
             rows.append((link, title, snippet))
     return rows
 
 
 @lru_cache(maxsize=8)
 def _sitemap(host, hour):
-    """Follow one same-host sitemap index and cache its public URLs for an hour."""
     url = f"https://{host}/sitemap.xml"
     for _ in range(2):
         response = reader._fetch(url, timeout=2)
         root = ET.fromstring(response.content)
-        links = [loc.text.strip() for loc in root.findall("./*/{*}loc")
-                 if loc.text and loc.text.strip().startswith(f"https://{host}/")]
+        links = [
+            loc.text.strip()
+            for loc in root.findall("./*/{*}loc")
+            if loc.text and loc.text.strip().startswith(f"https://{host}/")
+        ]
         if root.tag.endswith("urlset"):
             return links
         if not links:
@@ -364,8 +452,6 @@ def _sitemap(host, hour):
 
 
 def _official_links(query):
-    # Only consult a known domain explicitly named in the query. Never guess
-    # page paths or send a user's search terms to the site's sitemap endpoint.
     terms = reader._terms(query)
     for host in _PRIMARY_DOMAINS:
         brand = host.split(".")[-2]
@@ -391,7 +477,7 @@ def _discover(query, role, freshness=None):
     rows = []
 
     def timeout():
-        return max(0.1, min(2, deadline - monotonic()))
+        return max(0.1, min(2.5, deadline - monotonic()))
 
     results = []
 
@@ -402,7 +488,7 @@ def _discover(query, role, freshness=None):
             results = _rank(rows, query, role, freshness)["results"]
 
     def enough():
-        return sum(item["trust"] >= 0.45 for item in results) >= 3
+        return sum(item["trust"] >= 0.72 for item in results) >= 3
 
     for backend in ("tavily", "exa"):
         key = os.getenv(backend.upper() + "_API_KEY")
@@ -418,7 +504,6 @@ def _discover(query, role, freshness=None):
         merge(_cached("wikipedia", query, lambda: _wikipedia(query, timeout()), deadline))
     if not enough() and monotonic() < deadline:
         merge(_cached("sitemap", query, lambda: _official_links(query), deadline))
-    # HTML often returns a challenge. Never delay an already usable result.
     if not results and monotonic() < deadline:
         merge(_cached("ddg_html", query, lambda: _ddg_html(query, timeout()), deadline))
     return rows
@@ -429,8 +514,25 @@ def _rank(rows, query, role, freshness):
     terms = reader._terms(query)
     case = re.search(r"\b([\w'-]+)\s+v(?:s)?\.\s+([\w'-]+)", query, re.I)
     parties = {name.casefold() for name in case.groups()} if case else set()
-    factual = bool(terms & {"when", "where", "who", "birth", "born", "history", "historical",
-                            "founded", "dedication", "year", "years", "named", "invented", "opened"})
+    factual = bool(
+        terms
+        & {
+            "when",
+            "where",
+            "who",
+            "birth",
+            "born",
+            "history",
+            "historical",
+            "founded",
+            "dedication",
+            "year",
+            "years",
+            "named",
+            "invented",
+            "opened",
+        }
+    )
     intent_terms = terms - _GENERIC_QUERY_TERMS
     pricing = bool(terms & {"paid", "pricing", "price", "cost", "billing"})
     core = intent_terms - {"paid", "plan", "plans", "price", "pricing", "cost", "billing"} or intent_terms
@@ -439,8 +541,7 @@ def _rank(rows, query, role, freshness):
         minimum_matches = min(minimum_matches, 2)
     elif factual:
         minimum_matches = min(minimum_matches, 3)
-    requested_versions = {tuple(map(int, value.split(".")))
-                          for value in _NUMBERED_VERSION.findall(query)}
+    requested_versions = {tuple(map(int, value.split("."))) for value in _NUMBERED_VERSION.findall(query)}
     role_terms = set()
     for names, keywords in _ROLES.items():
         if reader._terms(str(role)) & set(names.split()):
@@ -474,41 +575,65 @@ def _rank(rows, query, role, freshness):
             continue
         if minimum_matches and len(intent_terms & words) < minimum_matches:
             continue
-        candidate_versions = {tuple(map(int, value.split(".")))
-                              for value in _NUMBERED_VERSION.findall(main + " " + snippet)}
+        candidate_versions = {
+            tuple(map(int, value.split("."))) for value in _NUMBERED_VERSION.findall(main + " " + snippet)
+        }
         if requested_versions and candidate_versions and not (requested_versions & candidate_versions):
             continue
-        primary = host.endswith((".gov", ".gov.uk", ".edu", ".gov.in")) or any(
-            host == d or host.endswith("." + d) for d in
-            ("github.com", "acm.org", "ieee.org", "nature.com", "arxiv.org", "usenix.org", "supremecourt.gov"))
+        primary = host.endswith((".gov", ".gov.uk", ".edu", ".gov.in", ".gc.ca")) or any(
+            host == d or host.endswith("." + d)
+            for d in ("github.com", "acm.org", "ieee.org", "nature.com", "arxiv.org", "usenix.org")
+        )
         primary_source = any(host == d or host.endswith("." + d) for d in _PRIMARY_DOMAINS)
-        noise = (any(host == d or host.endswith("." + d) for d in _NOISE_DOMAINS)
-                 or bool(re.search(r"(?:^|[./-])(?:blogs?|forums?|community|affiliate|top10|review-?spam)(?:[./-]|$)",
-                                   host + urlsplit(url).path.lower()))
-                 or bool(_SPAM.search(text)))
+        noise = (
+            any(host == d or host.endswith("." + d) for d in _NOISE_DOMAINS)
+            or bool(
+                re.search(
+                    r"(?:^|[./-])(?:blogs?|forums?|community|affiliate|top10|review-?spam)(?:[./-]|$)",
+                    host + urlsplit(url).path.lower(),
+                )
+            )
+            or bool(_SPAM.search(text))
+        )
         official_match = bool(set(host.split(".")) & terms)
-        trust = (0.35 if noise else 0.95 if primary_source or primary
-                 else 0.86 if official_match and host.startswith(("docs.", "developers."))
-                 else 0.72 if official_match else 0.55)
-        language_noise = (all(ord(c) < 128 for c in query) and
-                          (bool(_NON_ENGLISH.search(unquote(url))) or
-                           any(host == d or host.endswith("." + d) for d in _NON_ENGLISH_DOMAINS)))
+        trust = (
+            0.35
+            if noise
+            else 0.95
+            if primary_source or primary
+            else 0.86
+            if official_match and host.startswith(("docs.", "developers."))
+            else 0.72
+            if official_match
+            else 0.55
+        )
+        language_noise = all(ord(c) < 128 for c in query) and (
+            bool(_NON_ENGLISH.search(unquote(url)))
+            or any(host == d or host.endswith("." + d) for d in _NON_ENGLISH_DOMAINS)
+        )
         prominent = reader._terms(main.replace("10-K", "10k"))
         role_hits = sorted(role_terms & words)
         role_focus = role_terms & prominent
-        score = (matches + len(terms & prominent) + trust * 6
-                 + min(3, len(role_hits)) * 2 + min(2, len(role_focus)) * 4)
+        score = (
+            matches
+            + len(terms & prominent)
+            + trust * 6
+            + min(3, len(role_hits)) * 2
+            + min(2, len(role_focus)) * 4
+        )
         others = set()
         for keywords in _ROLES.values():
             others.update(keywords.split())
         if role_terms:
             score -= min(2, len((others - role_terms - terms) & prominent)) * 2
         if "what" in str(query).casefold().split() and words & {"buy", "sale", "shop", "order", "deals"}:
-            score -= 5
-        legal_source = any(host == domain or host.endswith("." + domain) for domain in
-                           ("supremecourt.gov", "law.cornell.edu", "courtlistener.com", "justia.com"))
+            score -= 6
+        legal_source = any(
+            host == domain or host.endswith("." + domain)
+            for domain in ("supremecourt.gov", "law.cornell.edu", "tile.loc.gov")
+        )
         if case and legal_source and parties <= words:
-            score += 12
+            score += 14
         if factual and (primary or primary_source) and not noise:
             score += 4
         if noise and core and not core & words and len(terms) > 1:
@@ -527,7 +652,7 @@ def _rank(rows, query, role, freshness):
             score -= 4
         if "paralympic" in url.lower() and "paralympic" not in str(query).lower():
             score -= 15
-        if case and host.endswith("courtlistener.com"):
+        if case and host.endswith(("courtlistener.com", "justia.com")):
             score -= 15
         if language_noise:
             score -= 6
@@ -543,7 +668,6 @@ def _rank(rows, query, role, freshness):
         if trust < 0.4:
             reasons.append("possible promotional content")
         dates = _dates(main)
-        # Prefer a full date over a year-only URL from the same edition.
         years = {d.year for d in dates}
         dates.extend(d for d in _dates(snippet) if not years or d.year in years)
         published = max(dates, default=None)
@@ -578,18 +702,24 @@ def _rank(rows, query, role, freshness):
                 score += 4 * version[0] / (version[0] + 5)
             if words & {"deprecated", "legacy", "archived", "obsolete"}:
                 score -= 6
-        result = {"url": url, "title": title, "date": published.isoformat() if published else None,
-                  "trust": trust, "why": "; ".join(reasons)[:300]}
-        # For explicit matches, surface a primary source ahead of forum posts
-        # even if a post repeats every query word and several role keywords.
+        result = {
+            "url": url,
+            "title": title,
+            "date": published.isoformat() if published else None,
+            "trust": trust,
+            "why": "; ".join(reasons)[:300],
+        }
         authoritative = trust >= 0.85 and bool(core & words) and not language_noise
         case_match = bool(case and legal_source and parties <= words and not noise)
         role_match = bool(role_focus and not noise and not language_noise and (core & words or not matches))
         lower, asked = url.lower(), str(query).lower()
-        blocked = (lower.endswith(".xlsx") or "law.justia.com/cases/federal" in lower or any(
-            host == d or host.endswith("." + d) for d in
-            ("supreme.justia.com", "britannica.com", "facebook.com", "study.com", "biography.com")))
-        if ("10-k" in asked or "annual report" in asked) and ("10-q" in title.lower() or "10q" in lower):
+        blocked = lower.endswith(".xlsx") or any(
+            host == d or host.endswith("." + d)
+            for d in ("britannica.com", "facebook.com", "study.com", "biography.com")
+        )
+        if ("10-k" in asked or "annual report" in asked) and (
+            "10-q" in title.lower() or "10q" in lower
+        ):
             score -= 12
         if "annual report" in asked and lower.endswith("_d2.htm"):
             score += 6
@@ -614,8 +744,11 @@ def _rank(rows, query, role, freshness):
 def find_results(query, role=None, freshness=None, source=None, account=None) -> dict:
     url = source.get("search_url") if isinstance(source, dict) else None
     try:
-        rows = (_site(url, query, account, role, freshness) if url
-                else _discover(query, role, freshness))
+        rows = (
+            _site(url, query, account, role, freshness)
+            if url
+            else _discover(query, role, freshness)
+        )
         return _rank(rows, query, role, freshness)
     except Exception as exc:
         _failure("search", exc)

@@ -1,0 +1,594 @@
+INFO:     Started server process [369576]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8787 (Press CTRL+C to quit)
+Resume handle (keep private): df230937-3f54-4ddd-9682-abae8f22caff.w1uFwLeUJTrgsgIbHcf3uMCSQq6ZDJE_Exi2-ptGKwE
+Result (keep private): https://bench.hack.produck.dev/run#df230937-3f54-4ddd-9682-abae8f22caff.w1uFwLeUJTrgsgIbHcf3uMCSQq6ZDJE_Exi2-ptGKwE
+running: 0 of 55 tasks played
+bing succeeded: 7 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+running: 1 of 55 tasks played
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+running: 2 of 55 tasks played
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:58326 - "POST /open HTTP/1.1" 200 OK
+running: 3 of 55 tasks played
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 4 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+running: 5 of 55 tasks played
+ddgs succeeded: 1 candidates
+bing succeeded: 10 candidates
+wikipedia succeeded: 1 candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+running: 6 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 7 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+running: 8 of 55 tasks played
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+running: 9 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+ddgs succeeded: 7 candidates
+running: 10 of 55 tasks played
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+running: 11 of 55 tasks played
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+running: 12 of 55 tasks played
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+running: 13 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 14 of 55 tasks played
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs succeeded: 7 candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /inspect HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /open HTTP/1.1" 200 OK
+running: 15 of 55 tasks played
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+running: 16 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 17 of 55 tasks played
+INFO:     127.0.0.1:58316 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /open HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+running: 18 of 55 tasks played
+wikipedia returned no candidates
+sitemap returned no candidates
+bing succeeded: 1 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs attempt 1 failed (TimeoutException): error sending request for url ([url] > operation timed out
+ddgs returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+bing succeeded: 10 candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+running: 19 of 55 tasks played
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+FindResponse failed (TimeoutError)
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+running: 20 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+running: 21 of 55 tasks played
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+running: 22 of 55 tasks played
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+running: 23 of 55 tasks played
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /open HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 24 of 55 tasks played
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:58316 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /open HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+running: 25 of 55 tasks played
+bing succeeded: 2 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+running: 26 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /inspect HTTP/1.1" 200 OK
+running: 27 of 55 tasks played
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+running: 28 of 55 tasks played
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap sqlite.org failed (HTTPStatusError): Client error '404 Not Found' for url '[url] For more information check: [url]
+sitemap returned no candidates
+sitemap sqlite.org failed (ConnectTimeout): _ssl.c:1067: The handshake operation timed out
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 29 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs succeeded: 7 candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+running: 30 of 55 tasks played
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+bing succeeded: 10 candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+running: 31 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 32 of 55 tasks played
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 33 of 55 tasks played
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+running: 34 of 55 tasks played
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+running: 35 of 55 tasks played
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /open HTTP/1.1" 200 OK
+running: 36 of 55 tasks played
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+running: 37 of 55 tasks played
+running: 39 of 55 tasks played
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 40 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+running: 41 of 55 tasks played
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs attempt 1 failed (TimeoutException): error sending request for url ([url] > operation timed out
+ddgs returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+bing succeeded: 1 candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+running: 42 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+running: 43 of 55 tasks played
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 44 of 55 tasks played
+wikipedia returned no candidates
+sitemap returned no candidates
+bing succeeded: 10 candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+running: 45 of 55 tasks played
+wikipedia returned no candidates
+sitemap returned no candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs attempt 1 failed (TimeoutException): error sending request for url ([url] > operation timed out
+ddgs returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+running: 46 of 55 tasks played
+bing succeeded: 10 candidates
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+running: 47 of 55 tasks played
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+running: 48 of 55 tasks played
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+running: 49 of 55 tasks played
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+running: 50 of 55 tasks played
+bing succeeded: 10 candidates
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+bing succeeded: 7 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /inspect HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+running: 51 of 55 tasks played
+INFO:     127.0.0.1:58316 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+bing succeeded: 10 candidates
+INFO:     127.0.0.1:58326 - "POST /open HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+running: 52 of 55 tasks played
+bing succeeded: 10 candidates
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+wikipedia returned no candidates
+sitemap returned no candidates
+wikipedia returned no candidates
+sitemap succeeded: 843 candidates
+INFO:     127.0.0.1:58326 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+bing succeeded: 9 candidates
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+ddgs failed (TimeoutError): DDGS queue full; using fallback
+INFO:     127.0.0.1:58326 - "POST /open HTTP/1.1" 200 OK
+running: 53 of 55 tasks played
+wikipedia returned no candidates
+sitemap returned no candidates
+ddgs succeeded: 7 candidates
+INFO:     127.0.0.1:58316 - "POST /find HTTP/1.1" 200 OK
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58304 - "POST /find HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58316 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58326 - "POST /inspect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58304 - "POST /open HTTP/1.1" 200 OK
+running: 54 of 55 tasks played
+ddg_html failed (ConnectTimeout): timed out
+INFO:     127.0.0.1:58296 - "POST /find HTTP/1.1" 200 OK
+grading: 55 of 55 tasks played
+solved 3 of 55
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [369576]
