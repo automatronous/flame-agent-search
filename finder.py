@@ -1,31 +1,21 @@
 """Discover candidate URLs, then rank evidence independently of its source order."""
 
+import logging
 import re
+from functools import lru_cache
 import xml.etree.ElementTree as ET
 from datetime import date
 from email.utils import parsedate_to_datetime
 from time import monotonic
-from urllib.parse import quote_plus, unquote, urldefrag, urljoin
+from urllib.parse import quote_plus, unquote, urldefrag, urljoin, urlsplit
 
 import httpx
 from bs4 import BeautifulSoup
-try:
-    from ddgs import DDGS
-    _DDGS_NEW = True
-    try:
-        from ddgs.exceptions import DDGSException as SearchException
-    except ImportError:
-        SearchException = Exception
-except ImportError:  # Older pure-Python releases expose no exceptions module.
-    _DDGS_NEW = False
-    try:
-        from duckduckgo_search import DDGS
-        SearchException = Exception
-    except ImportError:
-        DDGS = None
-        SearchException = Exception
+from ddgs import DDGS
 
 import reader
+
+log = logging.getLogger(__name__)
 
 _ROLES = {
     "finance financial accounting": "price pricing billing cost fees revenue assets earnings annual financial investor 10k sec",
@@ -45,11 +35,11 @@ _PRIMARY = re.compile(r"\b(?:official|documentation|docs|court opinion|original 
 _RECENT_TERMS = {"latest", "newest", "recent", "current", "updated", "version", "release"}
 _GENERIC_QUERY_TERMS = {"docs", "documentation", "guide", "tutorial", "official", "latest",
                         "newest", "recent", "current", "updated", "version", "release", "python"}
-_PRIMARY_DOMAINS = ("sec.gov", "courtlistener.com", "law.cornell.edu", "supreme.justia.com",
+_PRIMARY_DOMAINS = ("wikipedia.org", "sec.gov", "courtlistener.com", "law.cornell.edu", "supreme.justia.com",
                     "aclanthology.org", "djangoproject.com", "go.dev", "ruby-lang.org", "sqlite.org",
                     "developers.cloudflare.com", "requests.readthedocs.io", "docs.python.org",
                     "docs.python-requests.org")
-_NOISE_DOMAINS = ("dev.to", "medium.com", "saasworthy.com", "g2.com", "capterra.com")
+_NOISE_DOMAINS = ("dev.to", "medium.com", "reddit.com", "quora.com", "blogspot.com", "wordpress.com", "saasworthy.com", "g2.com", "capterra.com")
 _NON_ENGLISH = re.compile(r"(?:^|/)(?:zh[-_](?:tw|cn)|ja)(?:/|$)", re.I)
 _NON_ENGLISH_DOMAINS = ("csdn.net", "cnblogs.com")
 
@@ -156,8 +146,8 @@ def _site(url, query, account, role=None, freshness=None):
                           first.text, re.I)
         if field:
             param = field.group(1)
-    except (httpx.HTTPError, ValueError):
-        pass
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("Source search failed (%s)", type(exc).__name__)
     rendered_once = False
     # A benchmark source is authoritative: query it once and never supplement
     # or replace its candidates with public web results.
@@ -183,25 +173,28 @@ def _site(url, query, account, role=None, freshness=None):
                 rendered = reader._render(final, credentials, remaining)
                 rows = list(_extract(httpx.Response(200, text=rendered, request=response.request))) + rows
                 rendered_once = True
-        except Exception:
-            # Keep any useful links from the original page on a failed refinement.
-            continue
+        except Exception as exc:
+            log.warning("Source refinement failed (%s)", type(exc).__name__)
     return rows
 
 
 def _web(query):
-    if DDGS is not None and _DDGS_NEW:
-        try:
-            rows = [(r.get("href") or r.get("url"), r.get("title") or r.get("href") or r.get("url"),
-                     r.get("body") or r.get("snippet") or "")
-                    for r in DDGS(timeout=1.4).text(query, region="us-en", max_results=15)
-                    if r.get("href") or r.get("url")]
-            if rows:
-                return rows
-        except Exception:
-            # Fall through to the HTTP-only provider if DDG is unavailable.
-            pass
-    return _bing(query)
+    try:
+        hits = DDGS(timeout=4).text(query, region="us-en", max_results=20)
+        rows = []
+        for hit in hits:
+            url = hit.get("href") or hit.get("url")
+            if url:
+                rows.append((url, hit.get("title") or url, hit.get("body") or hit.get("snippet") or ""))
+        if rows:
+            return rows
+    except Exception as exc:
+        log.warning("DDGS search failed (%s)", type(exc).__name__)
+    try:
+        return _bing(query)
+    except Exception as exc:
+        log.warning("RSS search failed (%s)", type(exc).__name__)
+        return []
 
 
 def _bing(query):
@@ -211,7 +204,8 @@ def _bing(query):
     response = reader._fetch(target, timeout=1.4)
     try:
         root = ET.fromstring(response.text)
-    except ET.ParseError:
+    except ET.ParseError as exc:
+        log.warning("Search feed parse failed (%s)", type(exc).__name__)
         return []
     rows = []
     for item in root.findall(".//item"):
@@ -224,23 +218,55 @@ def _bing(query):
     return rows
 
 
-def _discover(query, role, freshness=None):
-    """Run one focused search, then one cleaned fallback only when needed."""
-    base = reader._clean(str(query))
-    rows = _web(base)
-    if len(_rank(rows, base, role, freshness)["results"]) >= 3:
-        return rows
-    candidates = _expanded_queries(base, role, freshness)
-    fallback = next((candidate for candidate in candidates[1:]
-                     if candidate.casefold() != base.casefold()), "")
-    if not fallback:
-        fallback = " ".join(word for word in re.findall(r"[^\W_]+", base)
-                            if word.casefold() not in _GENERIC_QUERY_TERMS)
-    if fallback:
+@lru_cache(maxsize=8)
+def _sitemap(host, hour):
+    """Follow one same-host sitemap index and cache its public URLs for an hour."""
+    url = f"https://{host}/sitemap.xml"
+    for _ in range(2):
+        response = reader._fetch(url, timeout=2)
+        root = ET.fromstring(response.content)
+        links = [loc.text.strip() for loc in root.findall("./*/{*}loc")
+                 if loc.text and loc.text.strip().startswith(f"https://{host}/")]
+        if root.tag.endswith("urlset"):
+            return links
+        if not links:
+            break
+        url = links[0]
+    return []
+
+
+def _official_links(query):
+    # Only consult a known domain explicitly named in the query. Never guess
+    # page paths or send a user's search terms to the site's sitemap endpoint.
+    terms = reader._terms(query)
+    for host in _PRIMARY_DOMAINS:
+        brand = host.split(".")[-2]
+        if brand not in terms or len(brand) < 3:
+            continue
         try:
-            rows.extend(_web(fallback))
-        except SearchException:
-            pass
+            links = _sitemap(host, int(monotonic() // 3600))
+        except Exception as exc:
+            log.warning("Sitemap search failed for %s (%s)", host, type(exc).__name__)
+            continue
+        for link in links:
+            path = unquote(urlsplit(link).path)
+            if (terms - {brand}) & reader._terms(path):
+                title = " / ".join(part.replace("-", " ") for part in path.split("/") if part)
+                yield link, title, ""
+
+
+def _discover(query, role, freshness=None):
+    base = reader._clean(str(query))
+    start = monotonic()
+    rows = _web(base)
+    ranked = _rank(rows, base, role, freshness)["results"]
+    if not any(item["trust"] >= 0.85 for item in ranked):
+        rows.extend(_official_links(base))
+        ranked = _rank(rows, base, role, freshness)["results"]
+    if len(ranked) < 3 and monotonic() - start < 7:
+        candidates = _expanded_queries(base, role, freshness)
+        if len(candidates) > 1:
+            rows.extend(_web(candidates[1]))
     return rows
 
 
@@ -248,6 +274,8 @@ def _rank(rows, query, role, freshness):
     today = date.today()
     terms = reader._terms(query)
     intent_terms = terms - _GENERIC_QUERY_TERMS
+    pricing = bool(terms & {"paid", "pricing", "price", "cost", "billing"})
+    core = intent_terms - {"paid", "plan", "plans", "price", "pricing", "cost", "billing"} or intent_terms
     minimum_matches = max(1, (len(intent_terms) + 1) // 2) if len(intent_terms) > 1 else 0
     requested_versions = {tuple(map(int, value.split(".")))
                           for value in _NUMBERED_VERSION.findall(query)}
@@ -262,6 +290,8 @@ def _rank(rows, query, role, freshness):
     recent = max_age is not None or bool(terms & _RECENT_TERMS) or bool(year_terms)
     ranked = {}
     for index, (url, title, snippet) in enumerate(rows):
+        if not isinstance(url, str) or not url.lower().startswith(("http://", "https://")):
+            continue
         try:
             url = urldefrag(url)[0]
             _, host, _ = reader._origin(url)
@@ -276,6 +306,10 @@ def _rank(rows, query, role, freshness):
         text = (main + " " + snippet).casefold()
         words = reader._terms(text.replace("10-k", "10k"))
         matches = len(terms & words)
+        if pricing and words & {"pricing", "price", "billing", "cost", "prices"}:
+            words.update({"paid", "plan"})
+        if len(intent_terms) > 1 and not core & words:
+            continue
         if minimum_matches and len(intent_terms & words) < minimum_matches:
             continue
         candidate_versions = {tuple(map(int, value.split(".")))
@@ -286,23 +320,33 @@ def _rank(rows, query, role, freshness):
             host == d or host.endswith("." + d) for d in
             ("github.com", "acm.org", "ieee.org", "nature.com", "arxiv.org", "usenix.org", "supremecourt.gov"))
         primary_source = any(host == d or host.endswith("." + d) for d in _PRIMARY_DOMAINS)
-        noise = any(host == d or host.endswith("." + d) for d in _NOISE_DOMAINS)
+        noise = (any(host == d or host.endswith("." + d) for d in _NOISE_DOMAINS)
+                 or bool(re.search(r"(?:^|[./-])(?:blogs?|forums?|community|affiliate|top10|review-?spam)(?:[./-]|$)",
+                                   host + urlsplit(url).path.lower()))
+                 or bool(_SPAM.search(text)))
         official_match = bool(set(host.split(".")) & terms)
-        trust = (0.94 if primary_source or host.endswith((".gov", ".gov.uk", ".gov.in"))
-                 else 0.78 if primary or official_match
-                 else 0.35 if noise or _SPAM.search(text)
-                 else 0.55)
+        trust = (0.35 if noise else 0.95 if primary_source or primary
+                 else 0.86 if official_match and host.startswith(("docs.", "developers."))
+                 else 0.72 if official_match else 0.55)
         language_noise = (all(ord(c) < 128 for c in query) and
                           (bool(_NON_ENGLISH.search(unquote(url))) or
                            any(host == d or host.endswith("." + d) for d in _NON_ENGLISH_DOMAINS)))
-        if language_noise:
-            trust -= 0.25
-        if _SPAM.search(text) or re.search(r"affiliate|top10|best-?reviews|review-?spam", host):
-            trust = min(trust, 0.4)
-        trust = round(min(1.0, max(0.02, trust)), 2)
         role_hits = sorted(role_terms & words)
         score = (matches + len(terms & reader._terms(main)) + trust * 6
                  + min(3, len(role_hits)) * 2)
+        if noise and core and not core & words and len(terms) > 1:
+            continue
+        if core and not core & words:
+            score -= 12
+        if pricing and reader._terms(main) & {"pricing", "price", "cost", "billing", "prices"}:
+            score += 3
+        segments = urlsplit(url).path.lower().strip("/").split("/")
+        if segments[0] in core:
+            score += 3
+        if pricing and segments[-1] in {"pricing", "prices", "billing"}:
+            score += 2
+        if noise:
+            score -= 4
         if language_noise:
             score -= 6
         reasons = [f"{matches} query terms matched"]
@@ -354,7 +398,10 @@ def _rank(rows, query, role, freshness):
                 score -= 6
         result = {"url": url, "title": title, "date": published.isoformat() if published else None,
                   "trust": trust, "why": "; ".join(reasons)[:300]}
-        priority = score, version, -index
+        # For explicit matches, surface a primary source ahead of forum posts
+        # even if a post repeats every query word and several role keywords.
+        authoritative = trust >= 0.85 and bool(core & words) and not language_noise
+        priority = authoritative, score, version, -index
         if url not in ranked or priority > ranked[url][0]:
             ranked[url] = priority, result
     output = {"results": []}
@@ -372,5 +419,6 @@ def find_results(query, role=None, freshness=None, source=None, account=None) ->
         rows = (_site(url, query, account, role, freshness) if url
                 else _discover(query, role, freshness))
         return _rank(rows, query, role, freshness)
-    except (SearchException, httpx.HTTPError, httpx.InvalidURL, ValueError, TypeError, KeyError):
+    except Exception as exc:
+        log.warning("Search failed (%s)", type(exc).__name__)
         return {"results": []}

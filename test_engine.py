@@ -35,7 +35,7 @@ class EngineTests(unittest.TestCase):
         results = [{"href": "https://old.example/2020", "title": "Rates"},
                    {"href": "https://affiliate.example/", "title": "Top 10 rates " + today},
                    {"href": "https://www.sec.gov/rates", "title": "Rates", "body": today}]
-        with patch("finder.DDGS") as ddgs, patch("finder._DDGS_NEW", True):
+        with patch("finder.DDGS") as ddgs:
             ddgs.return_value.text.return_value = results
             rows = finder.find_results("latest rates", freshness={"max_age_days": 10})["results"]
         self.assertEqual(rows[0]["url"], results[2]["href"])
@@ -44,7 +44,7 @@ class EngineTests(unittest.TestCase):
         self.assertGreater(rows[0]["trust"], rows[1]["trust"])
 
     def test_ddgs_region_and_trust_tiers(self):
-        with patch("finder.DDGS") as ddgs, patch("finder._DDGS_NEW", True):
+        with patch("finder.DDGS") as ddgs:
             ddgs.return_value.text.return_value = [{"href": "https://docs.example/", "title": "Docs"}]
             self.assertEqual(len(finder._web("example docs")), 1)
         self.assertEqual(ddgs.return_value.text.call_args.kwargs["region"], "us-en")
@@ -87,7 +87,8 @@ class EngineTests(unittest.TestCase):
 
     def test_contract_and_failure(self):
         client = TestClient(server.app)
-        payload = {"contract": "agent-search/1", "account": "id", "future": 1, "query": "hello"}
+        payload = {"contract": "agent-search/1", "account": None, "future": 1, "query": "hello",
+                   "role": None, "freshness": None}
         with patch("finder._web", side_effect=RuntimeError):
             self.assertEqual(client.post("/find", json=payload).json(), {"results": []})
         self.assertEqual(client.post("/find/", json=payload).status_code, 404)
