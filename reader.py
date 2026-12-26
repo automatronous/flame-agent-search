@@ -556,7 +556,7 @@ def _rank_slices(slices, query):
             best = 0
             for line in item["content"].split("\n"):
                 if line.startswith("|") and re.search(r"\d", line):
-                    label = set(_tokens(line.split("|")[1]))
+                    label = set(_tokens(next((c for c in line.split("|")[1:] if re.search(r"[A-Za-z]", c)), "")))
                     hit = label & terms
                     if label and hit:
                         best = max(best, len(hit) * len(hit) / len(label))
@@ -575,6 +575,17 @@ def _rank_slices(slices, query):
                 value += 2.5
             if item["kind"] in terms:
                 value += 2
+        if item["kind"] == "chart" and len(stats) > 1 and len(
+                [n for n in re.findall(r"\d+", item["content"]) if not re.fullmatch(r"(?:19|20)\d\d", n)]) < 3:
+            value *= 0.2
+        if item["kind"] == "table":
+            for line in item["content"].split("\n"):
+                cells = [c.strip() for c in line.split("|")[1:-1]]
+                name = next((c for c in cells if re.search(r"[A-Za-z]", c)), "")
+                label = set(_tokens(re.sub(r"\(.*?\)|\[.*?\]", "", name)))
+                if label and label <= terms and sum(bool(re.match(r"[+\-\u2212$]?\d", c)) for c in cells) >= 2:
+                    value += 10
+                    break
         if length < 5 and len(stats) > 1 and item["kind"] == "section":
             value *= 0.4
         return value
