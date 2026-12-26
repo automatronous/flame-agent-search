@@ -271,6 +271,39 @@ def _chart(node, title, review, warnings):
     return (labels[0] if labels else title), "\n".join(labels)
 
 
+def _balance_table(text):
+    """Recover two-year asset columns only when the PDF supplies an explicit header."""
+    from html import escape
+
+    if not re.search(r"balance sheets?", text, re.I):
+        return ""
+    lines = [_clean(line) for line in text.splitlines()]
+    for index, line in enumerate(lines):
+        header = re.fullmatch(r"(.+?) Notes ((?:19|20)\d\d) ((?:19|20)\d\d)", line)
+        if header:
+            break
+    else:
+        return ""
+    units = lines[index - 1] if index and re.search(r"millions|thousands|billions", lines[index - 1]) else ""
+    amount = r"(\$? ?\(?[−-]?[\d,]+(?:\.\d+)?\)?|—)"
+    pattern = re.compile(rf"(.+?)(?: ([A-Z]))? {amount} {amount}")
+    rows = []
+    for line in lines[index + 1:]:
+        if re.match(r"^Liabilities\b", line, re.I):
+            break
+        match = pattern.fullmatch(line)
+        if match:
+            rows.append(match.groups(""))
+    if not any(label.lower() == "total assets" for label, *_ in rows):
+        return ""
+    label, year, prior = header.groups()
+    rows.insert(0, (f"Assets {label} {units}".strip(), "Notes", year, prior))
+    return "<table>" + "".join(
+        "<tr>" + "".join(f"<td>{escape(cell)}</td>" for cell in row) + "</tr>"
+        for row in rows
+    ) + "</table>"
+
+
 def _pdf_html(raw):
     """PDF text as headed paragraphs, so the usual filtering and slicing apply."""
     try:
@@ -281,9 +314,10 @@ def _pdf_html(raw):
 
         parts, started = [], monotonic()
         for number, page in enumerate(PdfReader(BytesIO(raw)).pages, 1):
-            text = _clean(page.extract_text() or "")
+            raw_page = page.extract_text() or ""
+            text = _clean(raw_page)
             if text:
-                parts.append(f"<h2>Page {number}</h2><p>{escape(text)}</p>")
+                parts.append(f"<h2>Page {number}</h2>{_balance_table(raw_page)}<p>{escape(text)}</p>")
             if number >= 80 or monotonic() - started > 6:
                 break
         return "".join(parts)
@@ -813,6 +847,17 @@ _queries = OrderedDict()
 def _trim_rows(content, query):
     """Keep header plus matching rows when the table is large; keep statements whole."""
     terms = set(_tokens(query))
+    if content.startswith("| Assets ") and " | Notes | " in content.splitlines()[0]:
+        lines = content.splitlines()
+        normalized = " " + " ".join(_tokens(query)) + " "
+        matches = []
+        for line in lines[2:]:
+            cells = line.split("|")
+            if len(cells) >= 3 and (label := " ".join(_tokens(cells[1]))):
+                if f" {label} " in normalized:
+                    matches.append(line)
+        if matches:
+            return "\n".join(lines[:2] + matches)
     if terms & {
         "assets",
         "inventory",
