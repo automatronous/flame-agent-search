@@ -6,6 +6,7 @@ import re
 import unicodedata
 from base64 import b64encode
 from collections import Counter, OrderedDict
+from datetime import date
 from hashlib import sha256
 from math import log1p
 from threading import Lock
@@ -295,23 +296,54 @@ def _parse(html, content_type=""):
     soup = _document(html, content_type)
     warnings = set()
     _sanitize(soup, warnings)
+    dates = []
+    if soup.head:
+        for meta in soup.head.find_all("meta"):
+            key = str(meta.get("property") or meta.get("name") or meta.get("itemprop") or "").casefold()
+            if key in {
+                "article:published_time", "article:modified_time", "date", "datepublished",
+                "datemodified", "published", "modified", "last-modified", "pubdate",
+            }:
+                dates.append(meta.get("content", ""))
+    dates.extend(tag.get("datetime", "") for tag in soup.find_all("time") if tag.get("datetime"))
+    body_text = soup.get_text(" ", strip=True)
+    dates.extend(
+        match.group(1)
+        for match in re.finditer(
+            r"\b(?:published|updated|modified|release date|last modified|date)\s*[:=-]\s*((?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2})",
+            body_text,
+            re.I,
+        )
+    )
+    valid_dates = []
+    for value in dates:
+        try:
+            parsed = date.fromisoformat(str(value).strip()[:10])
+        except ValueError:
+            continue
+        if parsed <= date.today():
+            valid_dates.append(parsed)
+    published_date = max(valid_dates).isoformat() if valid_dates else None
     title = "Main section"
     if soup.head and soup.head.title:
         label = _clean(soup.head.title.get_text())
         if label and not _unsafe(label, False, warnings):
             title = label
+            if re.search(r"\b(?:legacy|deprecated|archived|obsolete)\b", title, re.I):
+                warnings.add("This page identifies itself as a legacy version and may be outdated.")
     if soup.head:
         soup.head.decompose()
 
     slices = {}
     lines, fragments = [], []
+    title_anchor = None
     review_heading = False
     review_level = None
     review_line = False
     captions = []
     seen = 0
 
-    def add(kind, label, content):
+    def add(kind, label, content, anchor=None):
         while content:
             end = len(content)
             if kind != "table" and end > 1400:
@@ -322,6 +354,10 @@ def _parse(html, content_type=""):
                     end = 1400
             part = content[:end]
             sid = f"s{len(slices) + 1}"
+            if anchor and slices:
+                anchor = re.sub(r"[^a-zA-Z0-9_.:-]+", "-", str(anchor)).strip("-")[:120]
+                if anchor:
+                    sid += f"-{anchor}"
             slices[sid] = {
                 "slice_id": sid,
                 "kind": kind,
@@ -329,6 +365,7 @@ def _parse(html, content_type=""):
                 "preview": _clean(part[:500])[:120],
                 "content": part,
                 "tokens": (len(part.encode("utf-8")) + 3) // 4,
+                "date": published_date,
             }
             content = content[end:].lstrip()
 
@@ -367,7 +404,7 @@ def _parse(html, content_type=""):
             if chart or node.name in ("h1", "h2", "h3", "h4", "table"):
                 flush_line()
                 if lines != [title]:
-                    add("section", title, "\n".join(lines))
+                    add("section", title, "\n".join(lines), title_anchor)
                 lines.clear()
                 if chart:
                     add("chart", *_chart(node, title, review_heading or _in_review(node), warnings))
@@ -392,6 +429,8 @@ def _parse(html, content_type=""):
                         title = "Main section"
                     else:
                         title = label
+                        section = node.find_parent("section", id=True)
+                        title_anchor = node.get("id") or (section.get("id") if section else None)
                         lines.append(label)
             else:
                 if node.name in _BLOCKS:
@@ -399,7 +438,7 @@ def _parse(html, content_type=""):
                     stack.append(None)
                 stack.extend(reversed(node.contents))
     flush_line()
-    add("section", title, "\n".join(lines))
+    add("section", title, "\n".join(lines), title_anchor)
     if any(item["kind"] == "section" and len(item["content"].strip()) >= 40 for item in slices.values()):
         slices = {
             sid: item
@@ -408,10 +447,12 @@ def _parse(html, content_type=""):
             or len(item["content"].strip()) >= 40
             or re.search(r"\d", item["content"])
         }
-        slices = {
-            f"s{index}": {**item, "slice_id": f"s{index}"}
-            for index, item in enumerate(slices.values(), 1)
-        }
+        normalized = {}
+        for index, item in enumerate(slices.values(), 1):
+            _, _, anchor = item["slice_id"].partition("-")
+            sid = f"s{index}" + (f"-{anchor}" if anchor else "")
+            normalized[sid] = {**item, "slice_id": sid}
+        slices = normalized
     return slices, sorted(warnings)
 
 
@@ -778,7 +819,7 @@ def inspect_url(url: str, query: str, account=None) -> dict:
     remaining = 64 * 1024 - _size(result)
     terms = set(_tokens(query))
     for item in ranked[:6]:
-        entry = {k: v for k, v in item.items() if k != "content"}
+        entry = {k: v for k, v in item.items() if k not in {"content", "date"}}
         if len(_clean(item["content"])) <= 220:
             entry["preview"] = _clean(item["content"])
         elif terms:
@@ -811,6 +852,7 @@ def open_slice(url: str, slice_id: str, account=None) -> dict:
         result["warnings"].append("Unknown slice ID.")
         return result
     result["kind"] = slices[slice_id]["kind"]
+    result["date"] = slices[slice_id].get("date")
     content = slices[slice_id]["content"]
     if result["kind"] == "table":
         content = _trim_rows(content, _queries.get((url, account_fingerprint(account)), ""))

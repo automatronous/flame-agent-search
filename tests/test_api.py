@@ -1,9 +1,7 @@
 """API contract tests for the agent-search/1 FastAPI server.
 
 Source of truth: https://hack.produck.dev/flame/benchmark
-Current server status: initial skeleton (server.py) with placeholder replies.
-Contract violations in the current skeleton are marked xfail(strict=True) so
-they surface immediately as XPASS once Players 1, 2, or 3 implement them.
+Regression tests verify the current request and response contract.
 """
 
 from __future__ import annotations
@@ -85,10 +83,6 @@ def test_api_open_valid_request_and_transport(client: TestClient, open_payload: 
 # ---------------------------------------------------------------------------
 # Strict response schema checks (currently failing in placeholder server.py)
 # ---------------------------------------------------------------------------
-@pytest.mark.xfail(
-    strict=True,
-    reason="server.py /inspect returns 'preview' instead of required nonnegative int 'tokens'.",
-)
 def test_api_inspect_slice_strict_contract_schema(
     client: TestClient, inspect_payload: dict
 ) -> None:
@@ -99,10 +93,6 @@ def test_api_inspect_slice_strict_contract_schema(
         assert_valid_outline_slice(slice_item)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="server.py /open omits required 'kind' and 'date' fields from its response.",
-)
 def test_api_open_strict_contract_schema(client: TestClient, open_payload: dict) -> None:
     """API-07: /open must return slice_id, kind, content, date (YYYY-MM-DD|null), warnings."""
     body = client.post("/open", json=open_payload).json()
@@ -197,10 +187,6 @@ def test_api_optional_source_and_freshness_accepted(
     assert resp.status_code == 200
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="server.py defaults role and freshness to None instead of requiring them per spec.",
-)
 @pytest.mark.parametrize(
     "payload",
     [
@@ -214,10 +200,6 @@ def test_api_find_requires_role_and_freshness_keys(client: TestClient, payload: 
     assert resp.status_code in {400, 422} or "error" in resp.json()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="server.py does not validate contract == 'agent-search/1' or return error.code='unsupported'.",
-)
 @pytest.mark.parametrize("path", ["/find", "/inspect", "/open"])
 def test_api_unsupported_contract_version_returns_error(client: TestClient, path: str) -> None:
     """API-14: Unknown contract version should return {error: {code: 'unsupported', message}}."""
@@ -232,10 +214,6 @@ def test_api_unsupported_contract_version_returns_error(client: TestClient, path
     assert body["error"]["code"] == "unsupported"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="server.py accepts arbitrary freshness dicts without enforcing positive int max_age_days.",
-)
 @pytest.mark.parametrize("bad_freshness", [{"max_age_days": 0}, {"max_age_days": -7}, {"max_age_days": "30"}])
 def test_api_invalid_freshness_max_age_days_rejected(
     client: TestClient, find_payload: dict, bad_freshness: dict
@@ -245,10 +223,6 @@ def test_api_invalid_freshness_max_age_days_rejected(
     assert resp.status_code in {400, 422} or "error" in resp.json()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="server.py does not validate URL schemes on /inspect or /open.",
-)
 @pytest.mark.parametrize("bad_url", ["not-a-url", "ftp://example.com/file", "javascript:alert(1)"])
 def test_api_inspect_rejects_non_http_urls(client: TestClient, bad_url: str) -> None:
     """API-16: /inspect must reject non-HTTP(S) URLs cleanly."""

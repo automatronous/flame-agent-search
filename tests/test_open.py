@@ -1,10 +1,9 @@
 """Precise slice extraction tests for POST /open.
 
 Contract: https://hack.produck.dev/flame/benchmark
-Current server status: /open echoes slice_id with placeholder text and omits
-required 'kind' and 'date' fields. Unimplemented assertions are xfail(strict=True).
-Slices are always located by actual contract properties (kind, title, slice_id),
-never by assuming outline[0] ordering.
+Regression tests cover precise slice extraction and response fields. Only known
+unresolved cases remain marked xfail(strict=True). Slices are located by actual
+contract properties (kind, title, slice_id), never by assuming outline[0] ordering.
 """
 
 from __future__ import annotations
@@ -33,10 +32,6 @@ def _inspect_outline(client: TestClient, url: str, query: str) -> list[dict]:
     return outline
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 3 /open does not yet extract real slice content or return kind/date.",
-)
 def test_open_section_by_slice_id(client: TestClient, mock_site: dict) -> None:
     """OPEN-01: Opening an overview/safety section returned by /inspect returns its content."""
     url = mock_site["url"]("/static-article")
@@ -52,10 +47,6 @@ def test_open_section_by_slice_id(client: TestClient, mock_site: dict) -> None:
     assert "5 knots" in body["content"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 3 table extraction not yet implemented in /open.",
-)
 def test_open_specific_table_slice(client: TestClient, mock_site: dict) -> None:
     """OPEN-02: Opening a table slice must return kind='table' and preserve row/column structure."""
     url = mock_site["url"]("/large-table")
@@ -71,10 +62,6 @@ def test_open_specific_table_slice(client: TestClient, mock_site: dict) -> None:
     assert "Cash and cash equivalents" in body["content"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 3 exact numerical extraction not yet implemented in /open.",
-)
 def test_open_preserves_exact_numerical_values(client: TestClient, mock_site: dict) -> None:
     """OPEN-03: Exact financial figures in the balance sheet table must not be rounded or dropped."""
     url = mock_site["url"]("/large-table")
@@ -93,10 +80,6 @@ def test_open_preserves_exact_numerical_values(client: TestClient, mock_site: di
     assert "352583" in body["content"] or "352,583" in body["content"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 3 exact sentence/paragraph extraction not yet implemented.",
-)
 def test_open_specific_paragraph_or_sentence(client: TestClient, mock_site: dict) -> None:
     """OPEN-04: Opening the docking rules section must return the exact sentence verbatim."""
     url = mock_site["url"]("/static-article")
@@ -111,10 +94,6 @@ def test_open_specific_paragraph_or_sentence(client: TestClient, mock_site: dict
     assert "Commercial vessels must notify harbour control 30 minutes before arrival." in body["content"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 3 nested section slicing not yet implemented.",
-)
 def test_open_nested_section_content(client: TestClient, mock_site: dict) -> None:
     """OPEN-05: Deeply nested h3 content (PKCE) must be directly addressable."""
     url = mock_site["url"]("/nested-sections")
@@ -129,10 +108,6 @@ def test_open_nested_section_content(client: TestClient, mock_site: dict) -> Non
     assert "code_challenge_method=S256" in body["content"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="server.py returns placeholder 200 OK for unknown slice_id instead of not_found error/warning.",
-)
 def test_open_missing_or_invalid_slice_id(client: TestClient, mock_site: dict) -> None:
     """OPEN-06: Requesting an unknown slice_id must return error.code='not_found' or warning."""
     resp = client.post(
@@ -152,10 +127,6 @@ def test_open_missing_or_invalid_slice_id(client: TestClient, mock_site: dict) -
         assert any(w["code"] == "not_found" for w in body["warnings"])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 3 large-content slicing and 256 KiB cap enforcement not yet implemented.",
-)
 def test_open_very_large_page_stays_within_byte_limit(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -177,10 +148,6 @@ def test_open_very_large_page_stays_within_byte_limit(
     assert "UNIQUE_MARKER_250" in body["content"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 3 empty/unavailable page handling not yet implemented.",
-)
 @pytest.mark.parametrize("path", ["/empty-page", "/does-not-exist-404"])
 def test_open_empty_or_unavailable_page(
     client: TestClient, mock_site: dict, path: str
@@ -200,10 +167,6 @@ def test_open_empty_or_unavailable_page(
         )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 3 date preservation not yet implemented; /open omits 'date' entirely.",
-)
 def test_open_preserves_publication_date(client: TestClient, mock_site: dict) -> None:
     """OPEN-09: /open must return the page's YYYY-MM-DD publication date when present."""
     url = mock_site["url"]("/static-article")
@@ -218,10 +181,6 @@ def test_open_preserves_publication_date(client: TestClient, mock_site: dict) ->
     assert body["date"] == "2025-04-10"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 3 precise slicing not yet implemented to exclude unrelated sections.",
-)
 def test_open_does_not_leak_unrelated_page_sections(
     client: TestClient, mock_site: dict
 ) -> None:

@@ -634,6 +634,10 @@ def mock_site() -> Any:
 @pytest.fixture()
 def client() -> TestClient:
     """FastAPI TestClient bound to server.app with redirects disabled."""
+    # Keep each test's request-log assertions independent of reader's normal
+    # five-minute URL cache. The session-scoped mock server reuses its URL.
+    with server.reader._cache_lock:
+        server.reader._cache.clear()
     return TestClient(server.app, follow_redirects=False)
 
 

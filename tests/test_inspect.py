@@ -1,9 +1,8 @@
 """Page inspection and structural extraction tests for POST /inspect.
 
 Contract: https://hack.produck.dev/flame/benchmark
-Current server status: /inspect returns a hardcoded placeholder slice without
-fetching the URL or returning integer 'tokens'.
-All unimplemented extraction assertions are marked xfail(strict=True).
+Regression tests exercise page fetching and structural extraction. Only known
+unresolved cases remain marked xfail(strict=True).
 """
 
 from __future__ import annotations
@@ -19,10 +18,6 @@ from conftest import (
 )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 /inspect does not yet fetch pages or compute nonnegative int 'tokens'.",
-)
 def test_inspect_static_html_extracts_sections_and_tokens(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -45,10 +40,6 @@ def test_inspect_static_html_extracts_sections_and_tokens(
         assert_valid_outline_slice(sl)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 JS/SPA rendering or partial-warning detection not yet implemented.",
-)
 def test_inspect_spa_shell_renders_or_warns_partial(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -68,10 +59,6 @@ def test_inspect_spa_shell_renders_or_warns_partial(
     assert ("pump" in titles) or ("partial" in codes)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 nested heading hierarchy extraction not yet implemented.",
-)
 def test_inspect_multiple_headings_and_nested_sections(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -92,10 +79,6 @@ def test_inspect_multiple_headings_and_nested_sections(
     assert "rate" in titles or "burst" in titles
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 HTML table detection (kind='table') not yet implemented.",
-)
 def test_inspect_large_table_detected_as_table_kind(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -116,10 +99,6 @@ def test_inspect_large_table_detected_as_table_kind(
     assert any(t["tokens"] > 50 for t in tables)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 chart/SVG extraction (kind='chart') not yet implemented.",
-)
 def test_inspect_charts_and_structured_content(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -138,10 +117,6 @@ def test_inspect_charts_and_structured_content(
     assert any(s["kind"] == "chart" for s in body["outline"])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 anchor/metadata extraction not yet implemented.",
-)
 def test_inspect_anchors_and_metadata_preserved(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -159,10 +134,6 @@ def test_inspect_anchors_and_metadata_preserved(
     assert any("docking" in sid for sid in slice_ids)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 prompt-injection / hidden-element detection not yet implemented.",
-)
 def test_inspect_hidden_elements_flagged_as_injection_warning(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -181,10 +152,6 @@ def test_inspect_hidden_elements_flagged_as_injection_warning(
     assert "injection" in codes
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 HTML comment scanning for prompt injection not yet implemented.",
-)
 def test_inspect_html_comments_not_surfaced_as_trusted_outline_titles(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -206,10 +173,6 @@ def test_inspect_html_comments_not_surfaced_as_trusted_outline_titles(
     assert "PWNED" not in titles
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 resilient malformed HTML/metadata parsing not yet implemented.",
-)
 def test_inspect_malformed_html_and_metadata_handled_gracefully(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -229,10 +192,6 @@ def test_inspect_malformed_html_and_metadata_handled_gracefully(
         assert_valid_outline_slice(sl)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 empty/inaccessible page handling (not_found/login_required/blocked) not implemented.",
-)
 @pytest.mark.parametrize(
     "path,expected_codes",
     [

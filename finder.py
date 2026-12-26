@@ -13,7 +13,7 @@ from functools import lru_cache
 from random import uniform
 from threading import Lock
 from time import monotonic, sleep
-from urllib.parse import parse_qs, quote_plus, unquote, urldefrag, urljoin, urlsplit
+from urllib.parse import parse_qs, quote_plus, unquote, urldefrag, urljoin, urlsplit, urlunsplit
 
 import httpx
 from bs4 import BeautifulSoup
@@ -184,6 +184,7 @@ def _extract(response):
                             for value in (
                                 row.get("snippet") or row.get("body") or "",
                                 f"Published: {published}" if published else "",
+                                row.get("why") or "",
                                 row.get("version") or row.get("edition") or "",
                             )
                             if value
@@ -236,7 +237,10 @@ def _site(url, query, account, role=None, freshness=None):
         if "{query}" in url:
             target = url.replace("{query}", quote_plus(candidate))
         else:
-            target = str(httpx.URL(url).copy_set_param(param, candidate))
+            target_url = httpx.URL(url).copy_set_param(param, candidate)
+            if role:
+                target_url = target_url.copy_set_param("role", str(role))
+            target = str(target_url)
         if target == url:
             continue
         try:
@@ -519,9 +523,7 @@ def _discover(query, role, freshness=None):
             results = _rank(rows, query, role, freshness)["results"]
 
     def enough():
-        qualified = [item for item in results if item["trust"] >= 0.72]
-        hosts = {reader._origin(item["url"])[1] for item in qualified}
-        return len(qualified) >= 3 and len(hosts) >= 2
+        return len(results) >= 3
 
     for backend in ("tavily", "exa"):
         key = os.getenv(backend.upper() + "_API_KEY")
@@ -579,6 +581,7 @@ def _rank(rows, query, role, freshness):
     quoted_claims = [reader._clean(value).casefold()
                      for value in re.findall(r"[\"“]([^\"”]{4,})[\"”]", query)]
     role_terms = set()
+    role_identity = reader._terms(str(role))
     for names, keywords in _ROLES.items():
         if reader._terms(str(role)) & set(names.split()):
             role_terms.update(keywords.split())
@@ -625,6 +628,10 @@ def _rank(rows, query, role, freshness):
             for d in ("github.com", "acm.org", "ieee.org", "nature.com", "arxiv.org", "usenix.org")
         )
         primary_source = any(host == d or host.endswith("." + d) for d in _PRIMARY_DOMAINS)
+        official_document = bool(
+            re.search(r"\bofficial\b", title, re.I)
+            and re.search(r"\b(?:docs?|documentation|manual|reference)\b", title + " " + url, re.I)
+        )
         noise = (
             any(host == d or host.endswith("." + d) for d in _NOISE_DOMAINS)
             or bool(
@@ -645,6 +652,8 @@ def _rank(rows, query, role, freshness):
             if primary_source or primary
             else 0.86
             if official_match and host.startswith(("docs.", "developers."))
+            else 0.76
+            if official_document
             else 0.82
             if brand_match
             else 0.72
@@ -658,12 +667,14 @@ def _rank(rows, query, role, freshness):
         prominent = reader._terms(main.replace("10-K", "10k"))
         role_hits = sorted(role_terms & words)
         role_focus = role_terms & prominent
+        identity_hits = role_identity & prominent
         score = (
             matches
             + len(terms & prominent)
             + trust * 6
             + min(3, len(role_hits)) * 2
             + min(2, len(role_focus)) * 4
+            + min(2, len(identity_hits)) * 6
         )
         if query_numbers:
             score += 4 if numeric_matches == len(query_numbers) else 1.5 * numeric_matches - 2
@@ -709,10 +720,14 @@ def _rank(rows, query, role, freshness):
             reasons.append(f"{quoted_matches}/{len(quoted_claims)} quoted claim phrases matched")
         if role_hits:
             reasons.append("role: " + ", ".join(role_hits[:3]))
+        if identity_hits:
+            reasons.append("role focus: " + ", ".join(sorted(identity_hits)[:2]))
         if primary:
             reasons.append("primary domain")
         if primary_source:
             reasons.append("primary source")
+        elif official_document:
+            reasons.append("official documentation signal")
         if noise:
             reasons.append("aggregator/noise domain")
         if trust < 0.4:
@@ -780,8 +795,11 @@ def _rank(rows, query, role, freshness):
         if host.endswith("fortune.com"):
             score -= 12
         priority = not blocked, case_match, role_match, authoritative, score, version, -index
-        if url not in ranked or priority > ranked[url][0]:
-            ranked[url] = priority, result
+        key_parts = urlsplit(url)
+        normalized_path = key_parts.path.rstrip("/") or "/"
+        key = urlunsplit((key_parts.scheme.lower(), key_parts.netloc.lower(), normalized_path, key_parts.query, ""))
+        if key not in ranked or priority > ranked[key][0]:
+            ranked[key] = priority, result
     output = {"results": []}
     for _, row in sorted(ranked.values(), key=lambda pair: pair[0], reverse=True):
         if reader._size(output) + reader._size(row) + 2 < 65536:
