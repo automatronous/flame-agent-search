@@ -1,4 +1,6 @@
+import sys
 import unittest
+from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 
 import httpx
@@ -12,7 +14,7 @@ class Player3ReaderTest(unittest.TestCase):
         reader._cache.clear()
         self.addCleanup(reader._cache.clear)
 
-    def _mock_page_fetch(self):
+    def _mock_page_fetch(self, html="<h1>Account report</h1><p>Revenue total: 100.</p>"):
         patcher = patch("reader.httpx.get")
         get = patcher.start()
         self.addCleanup(patcher.stop)
@@ -21,7 +23,7 @@ class Player3ReaderTest(unittest.TestCase):
             request = httpx.Request("GET", target)
             return httpx.Response(
                 200,
-                text="<h1>Account report</h1><p>Revenue total: 100.</p>",
+                text=html,
                 request=request,
             )
 
@@ -243,6 +245,136 @@ class Player3ReaderTest(unittest.TestCase):
             "| --- | --- | --- |",
             "| Revenue | 1,234.00 | 5,678.00 |",
         ]))
+
+    def test_next_hydration_shell_triggers_rendering(self):
+        self._mock_page_fetch(
+            '<div id="__next"></div><script id="__NEXT_DATA__" type="application/json">{}</script>'
+        )
+        render = patch(
+            "reader._render",
+            return_value="<h1>Dashboard</h1><p>Revenue total: 2045.</p>",
+        )
+        mocked_render = render.start()
+        self.addCleanup(render.stop)
+
+        data = reader.inspect_url(URL, "revenue")
+
+        mocked_render.assert_called_once()
+        self.assertIn("Dashboard", str(data["outline"]))
+
+    def test_long_loading_placeholder_triggers_rendering(self):
+        self._mock_page_fetch(
+            '<div class="loading-placeholder">Loading account workspace; please wait while we prepare '
+            'your dashboard and retrieve the latest revenue figures.</div>'
+            '<script src="/assets/app.js"></script>'
+        )
+        render = patch(
+            "reader._render",
+            return_value="<h1>Dashboard</h1><p>Revenue total: 2045.</p>",
+        )
+        mocked_render = render.start()
+        self.addCleanup(render.stop)
+
+        data = reader.inspect_url(URL, "revenue")
+
+        mocked_render.assert_called_once()
+        self.assertIn("Dashboard", str(data["outline"]))
+
+    def test_short_static_page_with_analytics_script_skips_rendering(self):
+        self._mock_page_fetch(
+            '<h1>API</h1><p>Status: OK.</p><script src="/analytics.js"></script>'
+        )
+        render = patch("reader._render")
+        mocked_render = render.start()
+        self.addCleanup(render.stop)
+
+        data = reader.inspect_url(URL, "status")
+
+        mocked_render.assert_not_called()
+        self.assertIn("Status: OK.", str(data["outline"]))
+
+    def test_playwright_failure_returns_initial_result_with_warning(self):
+        self._mock_page_fetch(
+            '<div id="root"><p>Initial fallback notice remains available.</p></div>'
+        )
+        render = patch("reader._render", side_effect=RuntimeError("browser unavailable"))
+        mocked_render = render.start()
+        self.addCleanup(render.stop)
+
+        data = reader.inspect_url(URL, "revenue")
+
+        mocked_render.assert_called_once()
+        self.assertIn("Dynamic rendering unavailable or timed out.", data["warnings"])
+        self.assertIn("Initial fallback notice remains available.", str(data["outline"]))
+
+    def test_missing_playwright_dependency_returns_warning(self):
+        self._mock_page_fetch(
+            '<div id="root"><p>Initial fallback notice remains available.</p></div>'
+        )
+        render = patch("reader._render", side_effect=ModuleNotFoundError("playwright"))
+        mocked_render = render.start()
+        self.addCleanup(render.stop)
+
+        data = reader.inspect_url(URL, "revenue")
+
+        mocked_render.assert_called_once()
+        self.assertIn("Dynamic rendering unavailable or timed out.", data["warnings"])
+
+    def test_render_waits_for_dom_content_not_network_idle(self):
+        events = {}
+
+        class FakePage:
+            def set_default_timeout(self, timeout):
+                events["timeout"] = timeout
+
+            def route(self, pattern, handler):
+                events["route"] = pattern
+
+            def goto(self, url, wait_until):
+                events["wait_until"] = wait_until
+
+            def wait_for_timeout(self, milliseconds):
+                events["delay"] = milliseconds
+
+            def content(self):
+                return "<p>Rendered after DOM content.</p>"
+
+        class FakeBrowser:
+            def new_page(self, **kwargs):
+                return FakePage()
+
+            def close(self):
+                events["closed"] = True
+
+        def launch(**kwargs):
+            events["launch_timeout"] = kwargs["timeout"]
+            return FakeBrowser()
+
+        class FakePlaywright:
+            chromium = SimpleNamespace(launch=launch)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        playwright = ModuleType("playwright")
+        playwright.__path__ = []
+        sync_api = ModuleType("playwright.sync_api")
+        sync_api.sync_playwright = FakePlaywright
+
+        with patch.dict(sys.modules, {
+            "playwright": playwright,
+            "playwright.sync_api": sync_api,
+        }):
+            html = reader._render(URL, None, 4)
+
+        self.assertEqual(html, "<p>Rendered after DOM content.</p>")
+        self.assertEqual(events["wait_until"], "domcontentloaded")
+        self.assertEqual(events["delay"], 800)
+        self.assertTrue(events["closed"])
+        self.assertLessEqual(events["launch_timeout"] + events["timeout"] + events["delay"], 4000)
 
 
 if __name__ == "__main__":

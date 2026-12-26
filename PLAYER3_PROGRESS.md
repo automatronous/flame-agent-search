@@ -27,6 +27,7 @@ Quackathon × Hack the Flame 2.0, Produuck track: **Search for Agents**. The pro
 - Progress handoff commits: `ebbe0b7` — `docs(progress): record reader safety milestone`; `d93e55d` — `docs(progress): record account cache audit`.
 - Account-cache test commit: `4747ae6` — `test(reader): verify account cache isolation`.
 - Table extraction commit: `ace1552` — `fix(reader): improve irregular table extraction`.
+- Table progress handoff commit: `847e039` — `docs(progress): record table extraction milestone`.
 - The only remaining untracked file is the existing standard Python `.gitignore`; it is intentionally preserved and not part of Player 3 commits.
 - No push or merge has been made.
 
@@ -49,7 +50,7 @@ Audited the current implementation against the team lead's updated requirements.
 | Area | Status | Evidence and existing coverage | Priority / next action |
 | --- | --- | --- | --- |
 | Account/session isolation | Complete for JSON account payloads under the current contract | `_page` hashes the full serialized account dictionary (including account ID, auth headers, and cookies) and reuses a cached page only when the digest matches. `_fetch` removes account credentials after crossing origins. New tests prove account-ID, auth-header, and cookie differences each fetch separately; repeated requests for one account reuse the cache; cross-origin redirects get no credentials. URL matching is exact rather than canonical, which can reduce cache hits but cannot cause cross-account reuse. | Keep the current implementation; revisit only if account payloads outside JSON or canonical URL semantics become requirements. |
-| HTTP fetch and JavaScript fallback | Partial | `_fetch` has a 10-second default and browser User-Agent. `_page` detects short root/hydration shells and calls optional Playwright; `_render` waits for `domcontentloaded` plus 800 ms, not network idle. Existing engine tests cover a mocked render result, not real shell/loading-marker variants. | Leave architecture intact; only address a demonstrated shell detection/fallback gap. |
+| HTTP fetch and JavaScript fallback | Improved; partial without live-browser integration | `_fetch` uses a 10-second default and realistic browser User-Agent. `_page` recognizes React/Vite roots, Next hydration markers, and short loading-shell indicators, while an unrelated analytics script alone no longer triggers rendering. `_render` waits for DOM content, not network idle, and apportions launch/navigation/settle waits within the supplied budget. Missing Playwright and render failures retain the HTTP result with a warning. Focused tests cover these decisions, but do not launch real Chromium. | Keep Playwright optional; use benchmark/live-browser evidence before changing wait strategy further. |
 | Boilerplate and hidden-content safety | Partial | Scripts, styles, comments, hidden attributes, common hidden CSS, nav/footer, and role equivalents are removed. Current markup does not remove semantic `header` or `aside`. `_hidden` covers common clipping, off-screen positioning, and `translateX()` but not compound transforms or complex paths. `_unsafe` uses targeted directive/request patterns and preserves the tested benign technical wording; warnings contain reason labels, not source text. | Audit remaining prompt patterns and boilerplate only when a focused benchmark-relevant case is available. |
 | Markdown tables | Improved; partial for unusual markup | `_table` emits dedicated table slices; preserves nested tables, exact values, empty cells, and spans. New regressions verify generated headers for headerless tables, consistent widths on irregular rows, and grouped headers from combined `rowspan`/`colspan`. Existing engine coverage verifies nested tables and span behavior. Header inference uses `<thead>` or leading all-`th` rows; all-empty rows are omitted. | Keep existing implementation; add tests only for concrete malformed markup seen in benchmark data. |
 | Smart slicing and ranking | Partial | `_parse` visits h1-h4 and keeps tables separate. `inspect_url` ranks by query overlap, title overlap, and a numeric-query table boost. It does not enforce the suggested ~40-character minimum. Current tests verify ranking and stable IDs, not short-fragment behavior. | Defer in this increment; avoid changing ordering or slice behavior without a precise fixture. |
@@ -63,6 +64,10 @@ The parser currently removes `<head>` after reading the title and does not captu
 
 The focused tests demonstrated two issues: a large `translateX()` left ordinary hidden text in slices, and generic `override`/`system prompt` matching dropped benign technical prose. `_hidden` now recognizes large `translateX()` offsets using a narrow function/value regex. `_RULES` now flags instruction override phrases and prompt-exfiltration requests rather than every use of these terms; the existing imperative `Override policy` protection remains. The regression also checks that direct malicious instructions are still removed. This is a tested code-level improvement, not a claim that all injection patterns or browser CSS behavior are covered. Complex `clip-path` parsing remains deferred. Date metadata remains a separate API-contract discussion.
 
+### Completed JavaScript rendering reliability increment
+
+Focused tests demonstrated that a long `.loading-placeholder` page was not rendered and a short static page with an analytics script triggered unnecessary Playwright. `_page` now requests rendering for known app-shell or loading markers below 250 visible characters, plus truly empty script-backed pages. `_render` divides the passed budget between browser launch, navigation, and a short settle wait; it continues to use `domcontentloaded` instead of waiting for network idle. Playwright import/launch/render failures are caught by `_page`, which preserves the HTTP parse and adds a generic warning. Helper signatures and API shapes are unchanged. Tests mock Playwright and therefore verify decision and timeout behavior, not real Chromium reliability.
+
 ## Roadmap
 
 - [x] Inspect `reader.py` and its current function interfaces.
@@ -71,6 +76,7 @@ The focused tests demonstrated two issues: a large `translateX()` left ordinary 
 - [x] Check the working tree and move work to `samvesh`.
 - [ ] Confirm the intended `/inspect` and `/open` behavior with the team where the existing contract is ambiguous (especially links, metadata, and narrow extraction).
 - [ ] Review fetching, JavaScript-shell detection, and Playwright fallback edge cases.
+- [x] Improve shell/loading detection, avoid rendering short static pages for analytics scripts alone, and bound Playwright launch/navigation/settle waits.
 - [x] Remove visible navigation/footer boilerplate while preserving main content; focused regression test passes.
 - [x] Detect additional common clipped, zero-size, collapsed, and off-screen text patterns without removing ordinary visible controls.
 - [x] Normalize headerless/irregular table Markdown and preserve grouped header relationships, empty cells, and exact numeric text.
@@ -108,19 +114,22 @@ The installed `produck@produck` plugin is enabled. Its listed skills support dra
 - Full validation after tests: `test_player3_reader.py` — 10 passed; `test_reader.py` — 4 passed; `test_engine.py` — 7 passed. `git diff --check` passed. Existing Starlette/httpx deprecation warning and expected mocked failure logs remain.
 - Local test milestone commit: `test(reader): verify account cache isolation` — `4747ae6` (short hash). No `reader.py` change was needed because the account isolation tests passed against the existing implementation.
 - Table test-first regressions: headerless table, ragged rows with empty cells/exact decimals, and combined rowspan/colspan headers each failed against the prior implementation. Existing `test_engine.py::test_nested_tables_and_spans` already covered nested tables and was kept unchanged.
+- Intermediate compatibility check: the first grouped-header rendering made existing `test_engine.py::test_nested_tables_and_spans` fail because its expected bottom-level header disappeared. The implementation was adjusted to keep that row and add a short parent-group context line; the existing test then passed.
 - Table implementation validation: `test_player3_reader.py` — 13 passed; `test_reader.py` — 4 passed; `test_engine.py` — 7 passed; `git diff --check` passed (only Git's existing LF-to-CRLF working-copy notice appeared).
 - Local table milestone commit: `fix(reader): improve irregular table extraction` — `ace1552` (short hash). Included `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`.
+- JavaScript test-first regressions: the long loading-placeholder case and short static analytics-script case failed before the fix. Next.js hydration, graceful render failure, and DOM-content/no-network-idle cases passed before implementation. A four-second render-budget test failed before adjustment because allowed launch + navigation + settle time totalled 6.3 seconds.
+- JavaScript implementation validation: `test_player3_reader.py` — 19 passed; `test_reader.py` — 4 passed; `test_engine.py` — 7 passed. `git diff --check` passed after code changes; existing Starlette/httpx deprecation warning and mocked failure logs remain.
 
 ## Current work and next steps
 
-The safety milestones and account/session cache tests are complete. The table milestone now preserves no-header data rows, rectangular Markdown, grouped header relationships, and exact numeric strings; nested-table and existing route behavior still pass. Reader public APIs and `finder.py` helper integrations are unchanged. Date metadata still has no internal use under the current reader interface; do not expose it without discussing the API contract.
+The safety, account/session isolation, table, and JavaScript rendering milestones are complete. Rendering fallback now handles short loading placeholders and stays within its supplied timing budget without waiting for network idle; static analytics scripts alone do not trigger a browser. All focused and existing suites pass. Reader public APIs and `finder.py` helper integrations are unchanged. These tests mock rendering, so real browser behavior remains unverified. Date metadata still has no internal use under the current reader interface; do not expose it without discussing the API contract.
 
 ## Session handoff
 
-- Accomplished: audited and improved table rendering for headerless tables, irregular widths, empty cells, exact numeric values, and grouped rowspan/colspan headers; verified nested table behavior remains covered.
+- Accomplished: improved JavaScript fallback detection and bounded its time budget; static short pages with analytics scripts avoid rendering, known loading/app shells render, and unavailable/failed Playwright falls back with a warning.
 - Files changed this milestone: `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`; `.gitignore` remains unmodified and unstaged. `server.py` and `finder.py` were not changed.
-- Tests run: all three new table regressions failed before implementation; after implementation `test_player3_reader.py` passed 13/13, `test_reader.py` 4/4, `test_engine.py` 7/7, and `git diff --check` passed.
-- Unfinished: table header inference for unusual markup and all-empty rows; remaining gaps include header/aside cleanup, meaningful short-fragment handling, and any date API decision.
+- Tests run: loading-placeholder and static-analytics regressions failed before implementation; timeout-budget regression failed at 6.3s allowed versus 4s requested; after implementation `test_player3_reader.py` passed 19/19, `test_reader.py` 4/4, `test_engine.py` 7/7, and `git diff --check` passed.
+- Unfinished: live Chromium behavior remains unverified because tests mock Playwright; other gaps include header/aside cleanup, meaningful short-fragment handling, and any date API decision.
 - Compatibility risks: no reader signatures or response formats changed; no `finder.py` dependency changes.
-- Blockers/permissions: no pending permission requests. Local commits `1382948`, `ebbe0b7`, `4747ae6`, `d93e55d`, and `ace1552` are on `samvesh`; no push or merge.
-- Exact next steps: (1) audit header/aside cleanup against extraction fixtures, (2) inspect short-fragment effects on ranking, (3) review table behavior on unusual header markup/all-empty rows, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
+- Blockers/permissions: no pending permission requests. Local commits `1382948`, `ebbe0b7`, `4747ae6`, `d93e55d`, `ace1552`, and `847e039` are on `samvesh`; no push or merge.
+- Exact next steps: (1) commit this rendering milestone, (2) audit header/aside cleanup against extraction fixtures, (3) inspect short-fragment effects on ranking, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.

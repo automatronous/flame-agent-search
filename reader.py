@@ -16,6 +16,10 @@ from soupsieve import SelectorSyntaxError
 
 _USER_AGENT = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
                "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+_LOADING_SHELL = re.compile(
+    r"(?:\b(?:class|id)\s*=\s*[\"'][^\"']*\b(?:loading|loader|spinner|skeleton)\b[^\"']*[\"']|"
+    r"\baria-busy\s*=\s*[\"']?true\b|\brole\s*=\s*[\"']?progressbar\b)", re.I
+)
 _HIDDEN = re.compile(
     r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|"
     r"content-visibility\s*:\s*hidden|"
@@ -364,11 +368,15 @@ def _render(url, account, seconds):
 
     origin = _origin(url)
     headers = _headers(account)
+    budget_ms = max(1, int(seconds * 1000))
+    launch_timeout = min(3000, max(1, budget_ms // 4))
+    settle_ms = min(800, budget_ms // 5)
+    navigation_timeout = max(1, budget_ms - launch_timeout - settle_ms)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True, timeout=3000)
+        browser = pw.chromium.launch(headless=True, timeout=launch_timeout)
         try:
             page = browser.new_page(user_agent=_USER_AGENT, service_workers="block")
-            page.set_default_timeout(max(500, int(seconds * 1000) - 1500))
+            page.set_default_timeout(navigation_timeout)
 
             def route_request(route):
                 req = route.request
@@ -384,7 +392,7 @@ def _render(url, account, seconds):
 
             page.route("**/*", route_request)
             page.goto(url, wait_until="domcontentloaded")
-            page.wait_for_timeout(800)
+            page.wait_for_timeout(settle_ms)
             return page.content()
         finally:
             browser.close()
@@ -411,7 +419,9 @@ def _page(url, account=None):
     visible = " ".join(s["content"] for s in slices.values())
     shell = re.search(r"""id\s*=\s*['"]?(?:root|app|__next|__nuxt)\b|hydrateRoot|__NEXT_DATA__|data-reactroot""",
                       html, re.I)
-    dynamic = (shell and len(visible) < 250) or (len(visible) < 40 and "<script" in html.lower())
+    loading = _LOADING_SHELL.search(html)
+    empty_script_shell = not visible.strip() and "<script" in html.lower()
+    dynamic = ((shell or loading) and len(visible) < 250) or empty_script_shell
     if dynamic and monotonic() - start < 10:
         try:
             final = str(response.url)
