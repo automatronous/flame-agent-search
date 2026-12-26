@@ -376,6 +376,14 @@ def _parse(html, content_type=""):
                         for label, part in _table(
                             table, title, review_heading or _in_review(table), warnings
                         ):
+                            # A single cell containing prose is a layout container.
+                            if len(part) > 600 and part.endswith(" |\n| --- |") and part.count("\n") == 1:
+                                prose = part.split("\n")[0].strip("| ").replace(r"\|", "|")
+                                sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z])', prose)
+                                if len(sentences) >= 4:
+                                    for i in range(0, len(sentences), 3):
+                                        add("section", label, " ".join(sentences[i:i + 3]))
+                                    continue
                             near = [c for n, c in captions[-3:] if seen - n <= 6]
                             if near:
                                 part = "\n".join(dict.fromkeys(near)) + "\n" + part
@@ -703,6 +711,12 @@ def _rank_slices(slices, query):
         words = _tokens(item["content"])
         value += 0.9 * min(8, len(bigrams & set(zip(words, words[1:]))))
         low = item["content"].casefold()
+        if "year" in terms and counts and re.search(r"\b(?:1[0-9]{3}|20\d\d)\b", low):
+            value += 4
+            if terms & {"dedication", "inauguration"} and re.search(
+                r"\b(?:dedicated|inaugurated)\b", low
+            ):
+                value += 12
         if "version" in terms and counts and re.search(r"\b\d+\.\d+\b", low):
             if re.search(r"\b(?:requires?|available since|introduced in|starting with)\b", low):
                 value += 4

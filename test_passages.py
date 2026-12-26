@@ -26,3 +26,15 @@ def test_requested_table_beats_document_metadata_and_keeps_named_rows(monkeypatc
     assert "| Module | Release |" in result
     assert "| alpha | 1.0 |" in result and "| beta | 2.0 |" in result
     assert "other" not in result
+
+
+def test_year_of_event_in_layout_cell_beats_navigation():
+    intro = "City Museum history and visitor services. " * 18
+    html = ("<h1>City Museum history</h1><p>City Museum visitor services and archive.</p>"
+            "<table><tr><td>" + intro + "The City Museum was inaugurated in 1910. "
+            "The mayor attended. Crowds filled the plaza.</td></tr></table>")
+    slices, _ = reader._parse(html)
+    first = reader._rank_slices(slices, "City Museum history dedication year")[0]
+    assert first["kind"] == "section"
+    assert "1910" in first["content"]
+    assert len(first["content"]) < 200
