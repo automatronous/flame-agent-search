@@ -158,7 +158,8 @@ def _parse(html):
             part = content[:end]
             sid = f"s{len(slices) + 1}"
             slices[sid] = {"slice_id": sid, "kind": kind, "title": label[:200],
-                           "preview": _clean(part[:500])[:120], "content": part}
+                           "preview": _clean(part[:500])[:120], "content": part,
+                           "tokens": (len(part.encode("utf-8")) + 3) // 4}
             content = content[end:].lstrip()
 
     def flush_line():
@@ -387,7 +388,7 @@ def inspect_url(url: str, query: str, account=None) -> dict:
     ranked = sorted(slices.values(), reverse=True, key=score)
     result = {"outline": [], "warnings": warnings.copy()}
     remaining = 64 * 1024 - _size(result)
-    for item in ranked:
+    for item in ranked[:200]:
         entry = {k: v for k, v in item.items() if k != "content"}
         cost = _size(entry) + 2
         if cost >= remaining:
@@ -398,7 +399,7 @@ def inspect_url(url: str, query: str, account=None) -> dict:
 
 
 def open_slice(url: str, slice_id: str, account=None) -> dict:
-    result = {"slice_id": slice_id, "content": "", "warnings": []}
+    result = {"slice_id": slice_id, "kind": "section", "date": None, "content": "", "warnings": []}
     if _size(result) > 256 * 1024 - 1024:
         return {"slice_id": "", "content": "", "warnings": ["Invalid slice ID."]}
     try:
@@ -410,6 +411,7 @@ def open_slice(url: str, slice_id: str, account=None) -> dict:
     if slice_id not in slices:
         result["warnings"].append("Unknown slice ID.")
         return result
+    result["kind"] = slices[slice_id]["kind"]
     content = slices[slice_id]["content"]
     result["content"] = content
     if _size(result) >= 256 * 1024:
