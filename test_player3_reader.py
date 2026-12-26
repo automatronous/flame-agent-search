@@ -4,6 +4,7 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 
 import httpx
+import finder
 import reader
 
 URL = "https://example.org/account"
@@ -302,7 +303,7 @@ class Player3ReaderTest(unittest.TestCase):
         self._mock_page_fetch(
             '<div id="root"><p>Initial fallback notice remains available.</p></div>'
         )
-        render = patch("reader._render", side_effect=RuntimeError("browser unavailable"))
+        render = patch("reader._render", side_effect=RuntimeError("browser unavailable token=private"))
         mocked_render = render.start()
         self.addCleanup(render.stop)
 
@@ -311,6 +312,7 @@ class Player3ReaderTest(unittest.TestCase):
         mocked_render.assert_called_once()
         self.assertIn("Dynamic rendering unavailable or timed out.", data["warnings"])
         self.assertIn("Initial fallback notice remains available.", str(data["outline"]))
+        self.assertNotIn("token=private", str(data))
 
     def test_missing_playwright_dependency_returns_warning(self):
         self._mock_page_fetch(
@@ -478,7 +480,7 @@ class Player3ReaderTest(unittest.TestCase):
     def test_release_version_query_ranks_version_history_table(self):
         html = """
         <h2>Release notes</h2><p>Past changes are summarized here.</p>
-        <table><caption>History</caption>
+        <table><caption>Release version history</caption>
           <tr><th>Version</th><th>Released</th></tr><tr><td>7.8</td><td>2025-04-01</td></tr>
         </table>
         """
@@ -486,7 +488,163 @@ class Player3ReaderTest(unittest.TestCase):
         data = self._inspect_html(html, "release version")
 
         self.assertEqual(data["outline"][0]["kind"], "table")
+        self.assertEqual(data["outline"][0]["title"], "Release version history")
+
+    def test_release_versions_and_dates_match_singular_table_headers(self):
+        html = """
+        <h2>Release updates</h2><p>Review the release notes for this product.</p>
+        <table><caption>History</caption>
+          <tr><th>Version</th><th>Date</th></tr><tr><td>7.8</td><td>2025-04-01</td></tr>
+        </table>
+        """
+
+        data = self._inspect_html(html, "release versions and dates")
+
+        self.assertEqual(data["outline"][0]["kind"], "table")
         self.assertEqual(data["outline"][0]["title"], "History")
+
+    def test_assets_revenue_and_population_table_variants_rank(self):
+        cases = [
+            ("asset liabilities goodwill", "Financial position", "Assets", "Liabilities", "Goodwill"),
+            ("revenue expenses", "Income statement", "Revenue", "Expenses", "Net income"),
+            ("population statistics", "Demographics", "Population", "Statistics", "Region"),
+        ]
+        for query, caption, first, second, third in cases:
+            with self.subTest(query=query):
+                html = f"""
+                <h2>Overview</h2><p>See the detailed data below.</p>
+                <table><caption>{caption}</caption><tr><th>{first}</th><th>{second}</th><th>{third}</th></tr>
+                  <tr><td>Example</td><td>100</td><td>50</td></tr>
+                </table>
+                """
+                data = self._inspect_html(html, query)
+                self.assertEqual(data["outline"][0]["kind"], "table")
+                self.assertEqual(data["outline"][0]["title"], caption)
+
+    def test_strong_prose_answer_beats_weakly_matching_generic_table(self):
+        html = """
+        <table><caption>System details</caption>
+          <tr><th>Version</th><th>Region</th></tr><tr><td>7.8</td><td>West</td></tr>
+        </table>
+        <h2>Release details</h2><p>The current release version is 7.8 with fixes for compatibility.</p>
+        """
+
+        data = self._inspect_html(html, "release version")
+
+        self.assertEqual(data["outline"][0]["kind"], "section")
+        self.assertEqual(data["outline"][0]["title"], "Release details")
+
+    def test_finder_style_sanitization_removes_site_links_but_keeps_article_links(self):
+        base = "https://directory.example/search"
+        html = """
+        <header class="site-header"><a href="https://directory.example/home">Directory brand</a>
+          <nav><a href="https://directory.example/nav">Navigation</a></nav></header>
+        <aside class="related-links"><a href="https://directory.example/related">Related story</a></aside>
+        <article><header class="article-header"><p>Byline: Ada Lovelace</p>
+          <a href="https://research.example/report">Research report</a></header>
+          <aside class="methodology"><p>Sample size and confidence limits.</p>
+            <a href="https://research.example/method">Method source</a></aside>
+        </article>
+        """
+        response = httpx.Response(200, text=html, request=httpx.Request("GET", base))
+
+        rows = list(finder._extract(response))
+        urls = {row[0] for row in rows}
+        snippets = " ".join(row[2] for row in rows)
+
+        self.assertEqual(urls, {
+            "https://research.example/report", "https://research.example/method"
+        })
+        self.assertIn("Byline: Ada Lovelace", snippets)
+        self.assertIn("Sample size and confidence limits", snippets)
+
+    def test_sentence_boundary_skips_common_abbreviations(self):
+        for abbreviation in ("Dr.", "Mr.", "e.g.", "U.S."):
+            with self.subTest(abbreviation=abbreviation):
+                text = "Context " * 150 + f"This refers to {abbreviation} "
+                text += "supporting detail " * 300 + "The final answer is 42."
+                slices, _ = reader._parse(f"<h2>Reference</h2><p>{text}</p>")
+                chunks = [item["content"] for item in slices.values() if item["kind"] == "section"]
+
+                self.assertGreaterEqual(len(chunks), 2)
+                self.assertLessEqual(max(map(len, chunks)), 4000)
+                self.assertNotEqual(chunks[0].rstrip().splitlines()[-1], abbreviation)
+                self.assertIn("The final answer is 42.", " ".join(chunks))
+
+    def test_sentence_chunking_keeps_decimal_question_and_exclamation_content(self):
+        text = "Measurements were 3.14 and 98.6. Is this accurate? Yes, it is! " * 140
+        slices, _ = reader._parse(f"<h2>Measurements</h2><p>{text}</p>")
+        chunks = [item["content"] for item in slices.values() if item["kind"] == "section"]
+        joined = " ".join(chunks)
+
+        self.assertGreaterEqual(len(chunks), 2)
+        self.assertLessEqual(max(map(len, chunks)), 4000)
+        self.assertIn("3.14", joined)
+        self.assertIn("98.6", joined)
+        self.assertIn("accurate?", joined)
+        self.assertIn("it is!", joined)
+
+    def test_long_unpunctuated_text_uses_safe_fallback_without_loss(self):
+        text = "unpunctuated" * 500
+        slices, _ = reader._parse(f"<h2>Plain text</h2><p>{text}</p>")
+        chunks = [item["content"] for item in slices.values() if item["kind"] == "section"]
+
+        self.assertGreaterEqual(len(chunks), 2)
+        self.assertLessEqual(max(map(len, chunks)), 4000)
+        self.assertEqual("".join(chunks).count("unpunctuated"), 500)
+
+    def test_newline_boundary_keeps_paragraphs_whole_when_no_sentence_end_exists(self):
+        first = "first paragraph " + "detail " * 400
+        second = "second paragraph " + "context " * 300
+        slices, _ = reader._parse(f"<h2>Paragraphs</h2><p>{first}</p><p>{second}</p>")
+        chunks = [item["content"] for item in slices.values() if item["kind"] == "section"]
+
+        self.assertGreaterEqual(len(chunks), 2)
+        self.assertLessEqual(max(map(len, chunks)), 4000)
+        self.assertTrue(chunks[0].rstrip().endswith("detail"))
+        self.assertTrue(chunks[1].lstrip().startswith("second paragraph"))
+
+    def test_answer_near_chunk_boundary_is_preserved_once_and_ranks(self):
+        text = ("context " * 490 + " A prior sentence ends here. "
+                + "AnswerXYZ value is 987 units. " + "additional details " * 120)
+        slices, _ = reader._parse(f"<h2>Inventory detail</h2><p>{text}</p>")
+        chunks = [item for item in slices.values() if item["kind"] == "section"]
+        joined = " ".join(item["content"] for item in chunks)
+
+        with patch("reader._page", return_value=(b"", slices, [])):
+            data = reader.inspect_url(URL, "AnswerXYZ 987 units")
+
+        self.assertEqual(joined.count("AnswerXYZ value is 987 units."), 1)
+        self.assertLessEqual(max(len(item["content"]) for item in chunks), 4000)
+        self.assertIn("AnswerXYZ value is 987 units.", slices[data["outline"][0]["slice_id"]]["content"])
+
+    def test_fetch_rejects_non_http_schemes_before_network_access(self):
+        with patch("reader.httpx.get") as get:
+            for url in ("file:///etc/passwd", "ftp://example.org/file", "javascript:alert(1)"):
+                with self.subTest(url=url), self.assertRaises(httpx.InvalidURL):
+                    reader._fetch(url)
+            get.assert_not_called()
+
+    def test_fetch_redirect_limit_is_bounded(self):
+        def redirect(target, **_kwargs):
+            request = httpx.Request("GET", target)
+            return httpx.Response(302, headers={"location": str(target)}, request=request)
+
+        with patch("reader.httpx.get", side_effect=redirect) as get:
+            with self.assertRaises(httpx.TooManyRedirects):
+                reader._fetch(URL)
+
+        self.assertEqual(get.call_count, 6)
+
+    def test_fetch_failure_warning_is_structured_and_does_not_echo_details(self):
+        failure = httpx.ConnectError("Authorization: Bearer private-token")
+        with patch("reader._page", side_effect=failure):
+            data = reader.inspect_url(URL, "report")
+
+        self.assertEqual(set(data), {"outline", "warnings"})
+        self.assertEqual(data["outline"], [])
+        self.assertEqual(data["warnings"], ["Fetch failed: ConnectError."])
+        self.assertNotIn("private-token", str(data))
 
     def test_long_section_chunks_keep_heading_and_later_answer_ranks_first(self):
         lead = "Background detail for this report. " * 150

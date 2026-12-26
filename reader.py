@@ -251,7 +251,14 @@ def _parse(html):
             end = len(content)
             if kind == "section" and end > 4000:
                 sentence_ends = list(re.finditer(r"[.!?](?=\s)", content[1000:4000]))
-                end = 1000 + sentence_ends[-1].end() if sentence_ends else -1
+                end = -1
+                for match in reversed(sentence_ends):
+                    prefix = content[1000:1000 + match.end()]
+                    if re.search(r"(?:\b(?:Dr|Mr|Mrs|Ms|Prof|Sr|Jr)\.|(?:e\.g|i\.e|U\.S)\.)$",
+                                 prefix, re.I):
+                        continue
+                    end = 1000 + match.end()
+                    break
                 if end < 0:
                     end = content.rfind("\n", 1000, 4001)
                 if end < 0:
@@ -477,15 +484,18 @@ def inspect_url(url: str, query: str, account=None) -> dict:
         _, slices, warnings = _page(url, account)
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         return {"outline": [], "warnings": [_failure(exc)]}
-    terms = {"quantity" if term == "quantities" else term for term in _terms(query)}
-    numeric = bool(terms & set("assets inventories inventory price prices pricing cost rates dates date revenue total amount balance numbers figures fees schedule population populations many version".split())
+    equivalents = {"quantities": "quantity", "versions": "version", "dates": "date"}
+
+    def ranking_terms(text):
+        return {equivalents.get(term, term) for term in _terms(text)}
+
+    terms = ranking_terms(query)
+    numeric = bool(terms & set("assets inventories inventory price prices pricing cost rates dates date revenue total amount balance numbers figures fees schedule population populations many".split())
                    or any(t.isdigit() for t in terms))
 
     def score(item):
-        content_terms = {"quantity" if term == "quantities" else term
-                         for term in _terms(item["content"])}
-        title_terms = {"quantity" if term == "quantities" else term
-                       for term in _terms(item["title"])}
+        content_terms = ranking_terms(item["content"])
+        title_terms = ranking_terms(item["title"])
         overlap = len(terms & content_terms)
         title = len(terms & title_terms)
         semantic_match = bool((terms - {term for term in terms if term.isdigit()})
