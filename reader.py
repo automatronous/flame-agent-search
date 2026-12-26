@@ -714,6 +714,7 @@ def _rank_slices(slices, query):
             value += 2.0
         if item["kind"] == "table":
             best = 0
+            matched_labels = set()
             for line in item["content"].split("\n"):
                 if line.startswith("|") and re.search(r"\d", line):
                     label = set(
@@ -722,6 +723,10 @@ def _rank_slices(slices, query):
                     hit = label & terms
                     if label and hit:
                         best = max(best, len(hit) * len(hit) / len(label))
+                        if label <= terms:
+                            matched_labels.add(frozenset(label))
+            if "table" in terms and len(matched_labels) >= 2:
+                value += 15
             value += 2.5 * min(best, 5)
             if statement and re.search(r"total (?:current )?assets|total liabilities", low):
                 value += 6

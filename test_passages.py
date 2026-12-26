@@ -8,3 +8,21 @@ def test_version_query_prefers_requirements_over_overview():
         Runtime support is available since 4.3.</p>""")
     first = reader._rank_slices(slices, "widget annotations runtime version")[0]
     assert "4.1" in first["content"] and "4.3" in first["content"]
+
+
+def test_requested_table_beats_document_metadata_and_keeps_named_rows(monkeypatch):
+    labels = ["alpha", "beta"] + [f"other{i}" for i in range(18)]
+    rows = "".join(f"<tr><td>{label}</td><td>{i + 1}.0</td></tr>" for i, label in enumerate(labels))
+    html = ("""<h1>Library retirement proposal</h1><p>Status: Accepted</p>
+               <h2>Schedule</h2><table><tr><th>Module</th><th>Release</th></tr>"""
+            + rows + "</table>")
+    slices, notes = reader._parse(html)
+    monkeypatch.setattr(reader, "_page", lambda *args: (html, slices, notes))
+    url = "https://example.org/schedule"
+    query = "accepted library retirement proposal table alpha beta"
+    first = reader.inspect_url(url, query)["outline"][0]
+    assert first["kind"] == "table"
+    result = reader.open_slice(url, first["slice_id"])["content"]
+    assert "| Module | Release |" in result
+    assert "| alpha | 1.0 |" in result and "| beta | 2.0 |" in result
+    assert "other" not in result
