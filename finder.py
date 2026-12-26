@@ -525,6 +525,10 @@ def _rank(rows, query, role, freshness):
             score += 2
         if noise:
             score -= 4
+        if "paralympic" in url.lower() and "paralympic" not in str(query).lower():
+            score -= 15
+        if case and host.endswith("courtlistener.com"):
+            score -= 15
         if language_noise:
             score -= 6
         reasons = [f"{matches} query terms matched"]

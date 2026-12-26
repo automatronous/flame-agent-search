@@ -9,7 +9,7 @@ from collections import Counter, OrderedDict
 from math import log1p
 from hashlib import sha256
 from threading import Lock
-from time import monotonic
+from time import monotonic, sleep
 from urllib.parse import urldefrag, urljoin
 
 import httpx
@@ -387,8 +387,15 @@ def _fetch(url, account=None, timeout=10):
         host = httpx.URL(url).host
         if host == "sec.gov" or host.endswith(".sec.gov"):
             headers["User-Agent"] = os.getenv("SEC_USER_AGENT") or "FlameAgentSearch/1.0 research"
+        if host.endswith(("wikipedia.org", "wikimedia.org")):
+            headers["User-Agent"] = "FlameAgentSearch/1.0 (https://github.com/automatronous/flame-agent-search)"
         response = httpx.get(url, timeout=timeout, follow_redirects=not account,
                              headers=headers)
+        if response.status_code == 429:
+            wait = response.headers.get("retry-after", "1")
+            sleep(min(int(wait) if wait.isdigit() else 1, 3))
+            response = httpx.get(url, timeout=timeout, follow_redirects=not account,
+                                 headers=headers)
         if not response.has_redirect_location:
             response.raise_for_status()
             return response
