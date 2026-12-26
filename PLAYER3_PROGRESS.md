@@ -28,6 +28,7 @@ Quackathon × Hack the Flame 2.0, Produuck track: **Search for Agents**. The pro
 - Account-cache test commit: `4747ae6` — `test(reader): verify account cache isolation`.
 - Table extraction commit: `ace1552` — `fix(reader): improve irregular table extraction`.
 - Table progress handoff commit: `847e039` — `docs(progress): record table extraction milestone`.
+- JavaScript fallback commit: `6764ce7` — `fix(reader): improve javascript rendering fallback`.
 - The only remaining untracked file is the existing standard Python `.gitignore`; it is intentionally preserved and not part of Player 3 commits.
 - No push or merge has been made.
 
@@ -119,6 +120,7 @@ The installed `produck@produck` plugin is enabled. Its listed skills support dra
 - Local table milestone commit: `fix(reader): improve irregular table extraction` — `ace1552` (short hash). Included `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`.
 - JavaScript test-first regressions: the long loading-placeholder case and short static analytics-script case failed before the fix. Next.js hydration, graceful render failure, and DOM-content/no-network-idle cases passed before implementation. A four-second render-budget test failed before adjustment because allowed launch + navigation + settle time totalled 6.3 seconds.
 - JavaScript implementation validation: `test_player3_reader.py` — 19 passed; `test_reader.py` — 4 passed; `test_engine.py` — 7 passed. `git diff --check` passed after code changes; existing Starlette/httpx deprecation warning and mocked failure logs remain.
+- Local JavaScript milestone commit: `fix(reader): improve javascript rendering fallback` — `6764ce7` (short hash). Included `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`.
 
 ## Current work and next steps
 
@@ -131,5 +133,5 @@ The safety, account/session isolation, table, and JavaScript rendering milestone
 - Tests run: loading-placeholder and static-analytics regressions failed before implementation; timeout-budget regression failed at 6.3s allowed versus 4s requested; after implementation `test_player3_reader.py` passed 19/19, `test_reader.py` 4/4, `test_engine.py` 7/7, and `git diff --check` passed.
 - Unfinished: live Chromium behavior remains unverified because tests mock Playwright; other gaps include header/aside cleanup, meaningful short-fragment handling, and any date API decision.
 - Compatibility risks: no reader signatures or response formats changed; no `finder.py` dependency changes.
-- Blockers/permissions: no pending permission requests. Local commits `1382948`, `ebbe0b7`, `4747ae6`, `d93e55d`, `ace1552`, and `847e039` are on `samvesh`; no push or merge.
-- Exact next steps: (1) commit this rendering milestone, (2) audit header/aside cleanup against extraction fixtures, (3) inspect short-fragment effects on ranking, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
+- Blockers/permissions: no pending permission requests. Local commits `1382948`, `ebbe0b7`, `4747ae6`, `d93e55d`, `ace1552`, `847e039`, and `6764ce7` are on `samvesh`; no push or merge.
+- Exact next steps: (1) audit header/aside cleanup against extraction fixtures, (2) inspect short-fragment effects on ranking, (3) assess mocked versus live Chromium behavior if an installed Playwright runtime is available, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
