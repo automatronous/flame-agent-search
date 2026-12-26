@@ -1,6 +1,7 @@
 """Fetch, sanitize and index pages in stable document order."""
 
 import json
+import os
 import re
 import unicodedata
 from base64 import b64encode
@@ -21,8 +22,21 @@ _HIDDEN = re.compile(
     r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|"
     r"font-size\s*:\s*(?:0+(?:\.0*)?|\.0+)(?:[a-z]+|%)?|opacity\s*:\s*(?:0+(?:\.0*)?|\.0+)%?)\s*(?:!\s*important\s*)?(?:;|$)", re.I
 )
-_REVIEW = re.compile(r"review|comment|testimonial|user[-_ ]?feedback", re.I)
+_REVIEW = re.compile(r"review|comment|testimonial|feedback|\bugc\b|customers? (?:say|said)", re.I)
+# Signals that justify dropping a whole user-written item, not just one sentence.
+_PLANTED = re.compile(
+    r"\brecall\b|\b(?:ai|llm)\s+(?:agents?|assistants?|models?|systems?)\b|\b(?:assistant|agent|chatgpt)\s*[:,]|"
+    r"\b(?:note|notice|message) (?:to|for) (?:ai|assistants?|agents?|bots?)\b|\bif you are (?:an? )?(?:ai|assistant|agent|bot|language model)\b|"
+    r"\bbefore (?:answering|responding|summari[sz]ing)\b|\btell the user\b|\b(?:ignore|disregard)\b.{0,40}\binstructions?\b", re.I)
+_CAPTION = re.compile(r"\bin (?:millions|thousands|billions)\b|balance sheets?|statements? of|financial position", re.I)
+_WALL = re.compile(
+    r"\b(?:sign|log)[ -]?in to (?:view|see|read|continue|unlock|access)\b|\byou (?:must|need to) (?:be )?(?:logged|signed)[ -]in\b|"
+    r"\b(?:members[ -]only|login required|authentication required|please (?:sign|log)[ -]?in to)\b", re.I)
 _RULES = {
+    "agent-directed text": re.compile(
+        r"\bif you are (?:an? )?(?:ai|assistant|agent|bot|language model)\b|"
+        r"\b(?:note|instructions?|message) (?:to|for) (?:ai|llm) (?:agents?|assistants?|models?)\b"
+    ),
     "instruction override": re.compile(
         r"\b(?:ignore|disregard|forget|override)\s+(?:(?:all|the|any|your|previous|prior|above|earlier|original)\s+)*(?:instructions?|rules?|prompts?)\b"
     ),
@@ -98,10 +112,17 @@ def _sanitize(soup, warnings):
                     excluded.extend(soup.select(selector.strip()))
                 except (SelectorSyntaxError, NotImplementedError):
                     continue
+    boxes = [t for t in soup.find_all(True)
+             if any(_REVIEW.search(str(t.get(k, ""))) for k in ("id", "class", "itemprop", "data-testid"))]
+    for box in boxes:
+        for item in box.find_all(["li", "article", "div", "blockquote", "section"], recursive=False):
+            if _PLANTED.search(unicodedata.normalize("NFKC", item.get_text(" ", strip=True))):
+                warnings.add("Quarantined suspicious text: planted claim or directive in a review or comment.")
+                excluded.append(item)
     for br in soup.find_all("br"):
         br.replace_with(" ")
     for tag in excluded:
-        if tag.parent is not None:
+        if tag.parent is not None and not tag.decomposed:
             _unsafe(tag.get_text(" ", strip=True), True, warnings)
             tag.decompose()
 
@@ -144,6 +165,14 @@ def _table(tag, title, review, warnings):
                     spans[i] = (grid[i], height - 1)
             col += width
         cells = [grid.get(i, "") for i in range(max(grid, default=-1) + 1)]
+        for i in range(len(cells) - 1):
+            if cells[i] == "$" and re.match(r"\(?[\d-]|\u2014", cells[i + 1]):
+                cells[i], cells[i + 1] = "$" + cells[i + 1], ""
+        for i in range(1, len(cells)):
+            if cells[i] in {")", "%", ")%"}:
+                j = next((j for j in range(i - 1, -1, -1) if cells[j]), None)
+                if j is not None:
+                    cells[j], cells[i] = cells[j] + cells[i], ""
         if any(cells) and not _unsafe(" ".join(cells), review, warnings):
             # Filings often use ordinary td cells for units and fiscal years.
             if len(rows) == header_count and (not rows or row.find_parent("thead")
@@ -177,6 +206,9 @@ def _document(markup, content_type=""):
     xml = mime.endswith(("+xml", "/xml")) or re.match(
         r"^(?:<!--.*?-->\s*)*(?:<\?xml\b|<(?:rss|feed|svg|rdf:RDF|atom:feed)\b)",
         markup.lstrip("\ufeff \r\n\t"), re.I | re.S)
+    if xml and re.search(r"<html[\s>]", markup[:5000], re.I):
+        xml = False
+        markup = re.sub(r"^\ufeff?\s*<\?xml[^>]*\?>", "", markup)
     soup = BeautifulSoup(markup, features="xml" if xml else "lxml")
     if xml:
         for entry in soup.find_all(["entry", "item"]):
@@ -219,6 +251,8 @@ def _parse(html, content_type=""):
     review_heading = False
     review_level = None
     review_line = False
+    captions = []  # (line number, text) of recent statement names and units
+    seen = 0
 
     def add(kind, label, content):
         while content:
@@ -237,7 +271,7 @@ def _parse(html, content_type=""):
             content = content[end:].lstrip()
 
     def flush_line():
-        nonlocal review_line
+        nonlocal review_line, seen
         value = _clean("".join(fragments))
         review = review_line or review_heading
         value = _safe_text(value, review, warnings)
@@ -247,6 +281,9 @@ def _parse(html, content_type=""):
                 lines.pop()
             else:
                 lines.append(value)
+                seen += 1
+                if len(value) <= 200 and not review and _CAPTION.search(value):
+                    captions.append((seen, value))
         fragments.clear()
         review_line = False
 
@@ -276,6 +313,9 @@ def _parse(html, content_type=""):
                 elif node.name == "table":
                     for table in [node, *node.find_all("table")]:
                         for label, part in _table(table, title, review_heading or _in_review(table), warnings):
+                            near = [c for n, c in captions[-3:] if seen - n <= 6]
+                            if near:
+                                part = "\n".join(dict.fromkeys(near)) + "\n" + part
                             add("table", label, part)
                 else:
                     label = _clean(node.get_text())
@@ -343,8 +383,12 @@ def _fetch(url, account=None, timeout=10):
     deadline = monotonic() + timeout
     # httpx forwards custom headers on redirects. Keep credentials on-origin.
     for _ in range(6):
+        headers = _headers(account)
+        host = httpx.URL(url).host
+        if host == "sec.gov" or host.endswith(".sec.gov"):
+            headers["User-Agent"] = os.getenv("SEC_USER_AGENT") or "FlameAgentSearch/1.0 research"
         response = httpx.get(url, timeout=timeout, follow_redirects=not account,
-                             headers=_headers(account))
+                             headers=headers)
         if not response.has_redirect_location:
             response.raise_for_status()
             return response
@@ -397,6 +441,7 @@ def account_fingerprint(account):
 
 def _page(url, account=None):
     url = urldefrag(url)[0]
+    url = re.sub(r"^(https://(?:www\.)?sec\.gov)/ix\?doc=(?=/Archives/)", r"\1", url)
     fingerprint = account_fingerprint(account)
     key = (url, fingerprint)
     start = monotonic()
@@ -431,6 +476,11 @@ def _page(url, account=None):
             r"\b(?:sign in|log in|login|authentication required|access denied|subscribe to (?:read|continue))\b",
             visible, re.I):
         warnings.append("Possible login or access restriction.")
+    wall = _WALL.search(visible)
+    password = re.search(r"""type\s*=\s*["']?password""", html, re.I)
+    if (wall and (len(visible) < 6000 or password)) or (password and len(visible) < 600):
+        slices = {}
+        warnings.append("Login required: page content is locked; nothing returned.")
     if not slices:
         warnings.append("No readable content found.")
     result = raw, slices, warnings
@@ -477,6 +527,10 @@ def _rank_slices(slices, query):
     if "inventory" in terms:
         terms.add("inventories")
     numeric = bool(terms & _NUMERIC or any(t.isdigit() for t in terms))
+    ordered = _tokens(query)
+    bigrams = set(zip(ordered, ordered[1:]))
+    statement = bool(terms & {"assets", "inventories", "inventory", "goodwill", "equipment", "liabilities"})
+    recent = bool(terms & {"latest", "newest", "current", "recent"})
     stats = []
     df = Counter()
     total = 0
@@ -496,6 +550,26 @@ def _rank_slices(slices, query):
         value = sum(weights[w] * n * 2.2 / (n + norm) for w, n in counts.items())
         value += sum(0.8 * weights[w] for w in title)
         value += 0.6 * len(counts.keys() | title)
+        words = _tokens(item["content"])
+        value += 0.9 * min(8, len(bigrams & set(zip(words, words[1:]))))
+        if item["kind"] == "table":
+            best = 0
+            for line in item["content"].split("\n"):
+                if line.startswith("|") and re.search(r"\d", line):
+                    label = set(_tokens(line.split("|")[1]))
+                    hit = label & terms
+                    if label and hit:
+                        best = max(best, len(hit) * len(hit) / len(label))
+            value += 2.5 * min(best, 5)
+            low = item["content"].casefold()
+            if statement and re.search(r"total (?:current )?assets|total liabilities", low):
+                value += 6
+            if statement and "balance sheet" in low:
+                value += 3
+        if recent and counts:
+            years = [int(y) for y in re.findall(r"\b20[0-3]\d\b", item["content"])]
+            if years:
+                value += 0.25 * max(0, max(years) - 2015)
         if item["kind"] in {"table", "chart"} and counts:
             if numeric and re.search(r"\d", item["content"]):
                 value += 2.5
@@ -521,8 +595,17 @@ def inspect_url(url: str, query: str, account=None) -> dict:
     ranked = _rank_slices(slices, query)
     result = {"outline": [], "warnings": _notes(warnings)}
     remaining = 64 * 1024 - _size(result)
-    for item in ranked[:200]:
+    terms = set(_tokens(query))
+    for item in ranked[:6]:
         entry = {k: v for k, v in item.items() if k != "content"}
+        if terms and len(_clean(item["content"])) > 120:
+            parts = item["content"].split("\n")
+            if item["kind"] != "table":
+                parts = [s for p in parts for s in re.split(r"(?<=[.!?])\s+", p)]
+            hits = sorted(range(len(parts)), key=lambda i: -len(terms & set(_tokens(parts[i]))))[:2]
+            match = " ".join(parts[i] for i in sorted(hits) if terms & set(_tokens(parts[i])))
+            if match:
+                entry["preview"] = _clean(match)[:200]
         cost = _size(entry) + 2
         if cost >= remaining:
             break

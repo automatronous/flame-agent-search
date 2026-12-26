@@ -116,7 +116,7 @@ class EngineTests(unittest.TestCase):
         rows = [(f"https://docs.example/v1.{n}", f"Manual v1.{n}", "") for n in range(20)]
         response = finder._rank(rows, "latest manual", None, None)
         self.assertEqual(response["results"][0]["title"], "Manual v1.19")
-        self.assertEqual(len(response["results"]), 10)
+        self.assertEqual(len(response["results"]), 5)
         self.assertLess(reader._size(response), 65536)
 
     def test_requested_version_and_rss_date(self):

@@ -70,8 +70,8 @@ class ContractTests(unittest.TestCase):
     def test_outline_cap(self, get):
         get.return_value = self.page("<h2>Short</h2><p>Body</p>" * 300)
         data = self.post("/inspect", url=self.url, query="body")
-        self.assertEqual(len(data["outline"]), 200)
-        self.assertEqual(len({x["slice_id"] for x in data["outline"]}), 200)
+        self.assertEqual(len(data["outline"]), 6)
+        self.assertEqual(len({x["slice_id"] for x in data["outline"]}), 6)
 
     @patch("reader.httpx.get")
     def test_large_table(self, get):

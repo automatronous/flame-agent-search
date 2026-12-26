@@ -32,9 +32,9 @@ _ROLES = {
     "finance financial accounting": "price pricing billing cost fees revenue assets earnings annual financial investor 10k sec",
     "engineering engineer developer": "api architecture limits quotas reference sdk implementation engineering cpu memory runtime",
     "security infosec": "security isolation compliance cve advisory vulnerability encryption authentication sandbox vulnerabilities",
-    "disaster relief emergency": "emergency disaster relief shelters shelter evacuation aid alerts gov",
-    "festival events": "festival lineup schedule tickets venue program events catering festivals outdoor vendor concessions",
-    "community cooking": "community cooking recipes ingredients volunteers meals pantry classes course education",
+    "disaster relief emergency": "emergency disaster relief shelters shelter evacuation aid alerts gov feeding responders survivors deployed fema",
+    "festival events": "festival lineup schedule tickets venue program events catering festivals outdoor vendor concessions permit stall organizers",
+    "community cooking": "community cooking recipes ingredients volunteers meals pantry classes course education neighborhood neighbourhood nutrition",
     "official government": "official gov agency authority public administration",
     "sales": "pricing customers case benefits plans enterprise",
 }
@@ -498,6 +498,13 @@ def _rank(rows, query, role, freshness):
         role_focus = role_terms & prominent
         score = (matches + len(terms & prominent) + trust * 6
                  + min(3, len(role_hits)) * 2 + min(2, len(role_focus)) * 4)
+        others = set()
+        for keywords in _ROLES.values():
+            others.update(keywords.split())
+        if role_terms:
+            score -= min(2, len((others - role_terms - terms) & prominent)) * 2
+        if "what" in str(query).casefold().split() and words & {"buy", "sale", "shop", "order", "deals"}:
+            score -= 5
         legal_source = any(host == domain or host.endswith("." + domain) for domain in
                            ("supremecourt.gov", "law.cornell.edu", "courtlistener.com", "justia.com"))
         if case and legal_source and parties <= words:
@@ -581,7 +588,7 @@ def _rank(rows, query, role, freshness):
     for _, row in sorted(ranked.values(), key=lambda pair: pair[0], reverse=True):
         if reader._size(output) + reader._size(row) + 2 < 65536:
             output["results"].append(row)
-        if len(output["results"]) == 10:
+        if len(output["results"]) == 5:
             break
     return output
 
