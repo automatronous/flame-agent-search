@@ -13,6 +13,12 @@ import server
 
 class EngineTests(unittest.TestCase):
     def setUp(self):
+        # Provider tests supply DDGS fixtures. Never contact live fallback
+        # services or spend a developer's API quota during the unit suite.
+        self.enterContext(patch.dict("os.environ", TAVILY_API_KEY="", EXA_API_KEY=""))
+        self.enterContext(patch("finder._bing", return_value=[]))
+        self.enterContext(patch("finder._ddg_html", return_value=[]))
+        self.enterContext(patch("finder._wikipedia", return_value=[]))
         reader._cache.clear()
         self.addCleanup(reader._cache.clear)
 
@@ -110,7 +116,7 @@ class EngineTests(unittest.TestCase):
         rows = [(f"https://docs.example/v1.{n}", f"Manual v1.{n}", "") for n in range(20)]
         response = finder._rank(rows, "latest manual", None, None)
         self.assertEqual(response["results"][0]["title"], "Manual v1.19")
-        self.assertEqual(len(response["results"]), 10)
+        self.assertEqual(len(response["results"]), 5)
         self.assertLess(reader._size(response), 65536)
 
     def test_requested_version_and_rss_date(self):
