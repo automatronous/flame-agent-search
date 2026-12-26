@@ -9,7 +9,7 @@ from collections import Counter, OrderedDict
 from math import log1p
 from hashlib import sha256
 from threading import Lock
-from time import monotonic
+from time import monotonic, sleep
 from urllib.parse import urldefrag, urljoin
 
 import httpx
@@ -387,8 +387,15 @@ def _fetch(url, account=None, timeout=10):
         host = httpx.URL(url).host
         if host == "sec.gov" or host.endswith(".sec.gov"):
             headers["User-Agent"] = os.getenv("SEC_USER_AGENT") or "FlameAgentSearch/1.0 research"
+        if host.endswith(("wikipedia.org", "wikimedia.org")):
+            headers["User-Agent"] = "FlameAgentSearch/1.0 (https://github.com/automatronous/flame-agent-search)"
         response = httpx.get(url, timeout=timeout, follow_redirects=not account,
                              headers=headers)
+        if response.status_code == 429:
+            wait = response.headers.get("retry-after", "1")
+            sleep(min(int(wait) if wait.isdigit() else 1, 3))
+            response = httpx.get(url, timeout=timeout, follow_redirects=not account,
+                                 headers=headers)
         if not response.has_redirect_location:
             response.raise_for_status()
             return response
@@ -598,12 +605,37 @@ def _notes(warnings):
             else note for note in warnings]
 
 
+_queries = OrderedDict()
+
+
+def _trim_rows(content, query):
+    """Keep the header plus rows named in the query; leave statements whole."""
+    terms = set(_tokens(query))
+    if terms & {"assets", "inventory", "inventories", "goodwill", "equipment", "liabilities", "investments", "cash"}:
+        return content
+    lines = content.split("\n")
+    cut = next((i for i, line in enumerate(lines) if line.startswith("| ---")), None)
+    if cut is None:
+        return content
+    rows = []
+    for line in lines[cut + 1:]:
+        cells = [c.strip() for c in line.split("|")[1:-1]]
+        name = next((c for c in cells if re.search(r"[A-Za-z]", c)), "")
+        label = set(_tokens(re.sub(r"\(.*?\)|\[.*?\]", "", name)))
+        if label and label <= terms and any(re.match(r"[+\-\u2212$]?\d", c) for c in cells):
+            rows.append(line)
+    return "\n".join(lines[:cut + 1] + rows) if rows else content
+
+
 def inspect_url(url: str, query: str, account=None) -> dict:
     try:
         _, slices, warnings = _page(url, account)
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         return {"outline": [], "warnings": [_failure(exc)]}
     ranked = _rank_slices(slices, query)
+    _queries[url, account_fingerprint(account)] = query
+    while len(_queries) > 64:
+        _queries.popitem(last=False)
     result = {"outline": [], "warnings": _notes(warnings)}
     remaining = 64 * 1024 - _size(result)
     terms = set(_tokens(query))
@@ -640,6 +672,8 @@ def open_slice(url: str, slice_id: str, account=None) -> dict:
         return result
     result["kind"] = slices[slice_id]["kind"]
     content = slices[slice_id]["content"]
+    if result["kind"] == "table":
+        content = _trim_rows(content, _queries.get((url, account_fingerprint(account)), ""))
     result["content"] = content
     if _size(result) >= 256 * 1024:
         result["warnings"].append("Slice truncated to fit response limit.")
