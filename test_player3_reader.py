@@ -183,6 +183,67 @@ class Player3ReaderTest(unittest.TestCase):
         self.assertNotIn("Authorization", targets[1][1])
         self.assertNotIn("Cookie", targets[1][1])
 
+    def test_headerless_table_keeps_first_row_as_data(self):
+        html = """
+        <table><caption>Annual totals</caption>
+          <tr><td>2022</td><td>3,500.00</td></tr>
+          <tr><td>2023</td><td>4,200.25</td></tr>
+        </table>
+        """
+
+        slices, _ = reader._parse(html)
+        table = next(item for item in slices.values() if item["kind"] == "table")
+
+        self.assertEqual(table["content"], "\n".join([
+            "| Column 1 | Column 2 |",
+            "| --- | --- |",
+            "| 2022 | 3,500.00 |",
+            "| 2023 | 4,200.25 |",
+        ]))
+
+    def test_irregular_table_rows_are_padded_and_keep_exact_values(self):
+        html = """
+        <table><thead><tr><th>Year</th><th>Amount</th></tr></thead>
+          <tbody>
+            <tr><td>2024</td><td>00123.4500</td></tr>
+            <tr><td>2025</td></tr>
+            <tr><td>2026</td><td>200.00</td><td>restated</td></tr>
+          </tbody>
+        </table>
+        """
+
+        slices, _ = reader._parse(html)
+        table = next(item for item in slices.values() if item["kind"] == "table")
+
+        self.assertEqual(table["content"], "\n".join([
+            "| Year | Amount | Column 3 |",
+            "| --- | --- | --- |",
+            "| 2024 | 00123.4500 |  |",
+            "| 2025 |  |  |",
+            "| 2026 | 200.00 | restated |",
+        ]))
+
+    def test_rowspan_and_colspan_headers_stay_related_to_values(self):
+        html = """
+        <table>
+          <thead>
+            <tr><th rowspan="2">Metric</th><th colspan="2">Year</th></tr>
+            <tr><th>2025</th><th>2026</th></tr>
+          </thead>
+          <tbody><tr><th scope="row">Revenue</th><td>1,234.00</td><td>5,678.00</td></tr></tbody>
+        </table>
+        """
+
+        slices, _ = reader._parse(html)
+        table = next(item for item in slices.values() if item["kind"] == "table")
+
+        self.assertEqual(table["content"], "\n".join([
+            "Grouped header Year applies to columns 2, 3.",
+            "| Metric | 2025 | 2026 |",
+            "| --- | --- | --- |",
+            "| Revenue | 1,234.00 | 5,678.00 |",
+        ]))
+
 
 if __name__ == "__main__":
     unittest.main()

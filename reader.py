@@ -152,14 +152,21 @@ def _table(tag, title, review, warnings):
             title = label
     rows = []
     spans = {}
+    data_started = False
     for row in tag.find_all("tr"):
         if row.find_parent("table") is not tag:
             continue
+        cells_in_row = row.find_all(["td", "th"], recursive=False)
+        is_header = row.find_parent("thead") is not None or (
+            not data_started and cells_in_row and all(cell.name == "th" for cell in cells_in_row)
+        )
+        if not is_header:
+            data_started = True
         # Preserve alignment under merged year/quarter headers.
         grid = {i: value for i, (value, _) in spans.items()}
         spans = {i: (value, n - 1) for i, (value, n) in spans.items() if n > 1}
         col = 0
-        for cell in row.find_all(["td", "th"], recursive=False):
+        for cell in cells_in_row:
             while col in grid:
                 col += 1
             value = _clean(" ".join(t for t in cell.strings
@@ -170,20 +177,51 @@ def _table(tag, title, review, warnings):
             height = _span(cell, "rowspan")
             width = _span(cell, "colspan")
             for i in range(col, col + width):
-                grid[i] = value if i == col else ""
+                grid[i] = value if i == col or is_header else ""
                 if height > 1:
                     spans[i] = (grid[i], height - 1)
             col += width
         cells = [grid.get(i, "") for i in range(max(grid, default=-1) + 1)]
         if any(cells) and not _unsafe(" ".join(cells), review, warnings):
-            rows.append(cells)
+            rows.append((cells, is_header))
     if not rows:
         return title, ""
     # Omit empty spacer columns commonly used in financial filings.
-    used = sorted({i for row in rows for i, value in enumerate(row) if value})
-    rows = [[row[i] if i < len(row) else "" for i in used] for row in rows]
-    rows.insert(1, ["---"] * len(used))
-    return title, "\n".join("| " + " | ".join(row) + " |" for row in rows)
+    used = sorted({i for row, _ in rows for i, value in enumerate(row) if value})
+    if not used:
+        return title, ""
+    width = len(used)
+    header_count = 0
+    for _, is_header in rows:
+        if not is_header:
+            break
+        header_count += 1
+    if header_count:
+        header_rows = rows[:header_count]
+        body_rows = rows[header_count:]
+        header = []
+        groups = OrderedDict()
+        for out_col, col in enumerate(used):
+            parts = []
+            for row, _ in header_rows:
+                value = row[col] if col < len(row) else ""
+                if value and value not in parts:
+                    parts.append(value)
+            header.append(parts[-1] if parts else f"Column {out_col + 1}")
+            if len(parts) > 1:
+                group = " / ".join(parts[:-1])
+                groups.setdefault(group, []).append(str(out_col + 1))
+    else:
+        body_rows = rows
+        header = [f"Column {col + 1}" for col in range(width)]
+        groups = {}
+    context = [f"Grouped header {group} applies to columns {', '.join(columns)}."
+               for group, columns in groups.items()]
+    output = [header, ["---"] * width]
+    output.extend([[row[col] if col < len(row) else "" for col in used]
+                   for row, _ in body_rows])
+    markdown = ["| " + " | ".join(row) + " |" for row in output]
+    return title, "\n".join(context + markdown)
 
 
 def _parse(html):

@@ -24,7 +24,7 @@ Quackathon × Hack the Flame 2.0, Produuck track: **Search for Agents**. The pro
 
 - Working branch: `samvesh`.
 - Safety implementation commit: `1382948` — `fix(reader): filter transform-hidden and preserve technical text`.
-- Progress handoff commit: `ebbe0b7` — `docs(progress): record reader safety milestone`.
+- Progress handoff commits: `ebbe0b7` — `docs(progress): record reader safety milestone`; `d93e55d` — `docs(progress): record account cache audit`.
 - Account-cache test commit: `4747ae6` — `test(reader): verify account cache isolation`.
 - The only remaining untracked file is the existing standard Python `.gitignore`; it is intentionally preserved and not part of Player 3 commits.
 - No push or merge has been made.
@@ -37,7 +37,9 @@ Confirmed and fixed: visible `nav`, `footer`, `[role=navigation]`, and `[role=co
 
 Confirmed and fixed in later increments: `_hidden` now recognizes `visibility:collapse`, `content-visibility:hidden`, zero-size text clipped by hidden/clip overflow, zero-area `clip:rect(...)`, `clip-path:inset(50%...)`, strongly off-screen positioned elements, and large `translateX()` offsets. It keeps ordinary nearby positioned text and partially transparent text. This improves prompt-injection isolation and extraction precision without changing the outline/open response shape or shared helper signatures.
 
-Remaining audit items: anchor destinations and page metadata/date signals are not exposed in the outline; extraction is by ranked slice rather than a narrower requested passage; some less common concealment techniques (such as translateY, compound transforms, and complex `clip-path` expressions) are not interpreted; rendering and URL edge cases need targeted review. These need prioritization and targeted tests before implementation. The current tests cover meaningful portions of the implemented contract.
+Confirmed and fixed in the table increment: `_table` now gives headerless tables synthetic `Column N` headings instead of treating the first data row as a header; it pads short rows and headers to a consistent width, preserves exact cell text, and combines multi-row grouped headers into concise context while keeping the bottom-level Markdown header expected by existing callers. Nested tables remain separate slices.
+
+Remaining audit items: anchor destinations and page metadata/date signals are not exposed in the outline; extraction is by ranked slice rather than a narrower requested passage; some less common concealment techniques (such as translateY, compound transforms, and complex `clip-path` expressions) are not interpreted; table inference still uses a first-row/thead heuristic and skips rows with no nonempty cells; rendering and URL edge cases need targeted review. These need prioritization and targeted tests before implementation. The current tests cover meaningful portions of the implemented contract.
 
 ## Updated benchmark-focused audit
 
@@ -48,7 +50,7 @@ Audited the current implementation against the team lead's updated requirements.
 | Account/session isolation | Complete for JSON account payloads under the current contract | `_page` hashes the full serialized account dictionary (including account ID, auth headers, and cookies) and reuses a cached page only when the digest matches. `_fetch` removes account credentials after crossing origins. New tests prove account-ID, auth-header, and cookie differences each fetch separately; repeated requests for one account reuse the cache; cross-origin redirects get no credentials. URL matching is exact rather than canonical, which can reduce cache hits but cannot cause cross-account reuse. | Keep the current implementation; revisit only if account payloads outside JSON or canonical URL semantics become requirements. |
 | HTTP fetch and JavaScript fallback | Partial | `_fetch` has a 10-second default and browser User-Agent. `_page` detects short root/hydration shells and calls optional Playwright; `_render` waits for `domcontentloaded` plus 800 ms, not network idle. Existing engine tests cover a mocked render result, not real shell/loading-marker variants. | Leave architecture intact; only address a demonstrated shell detection/fallback gap. |
 | Boilerplate and hidden-content safety | Partial | Scripts, styles, comments, hidden attributes, common hidden CSS, nav/footer, and role equivalents are removed. Current markup does not remove semantic `header` or `aside`. `_hidden` covers common clipping, off-screen positioning, and `translateX()` but not compound transforms or complex paths. `_unsafe` uses targeted directive/request patterns and preserves the tested benign technical wording; warnings contain reason labels, not source text. | Audit remaining prompt patterns and boilerplate only when a focused benchmark-relevant case is available. |
-| Markdown tables | Partial | `_table` emits dedicated table slices and handles nested tables, spans, escaped pipes, and values. Existing `test_reader.py` and `test_engine.py` cover tables and spans. Rows with no explicit header are treated as the first Markdown header; irregular rows may have inconsistent cell counts. | Defer unless a benchmark-like fixture demonstrates malformed/lost table relationships. |
+| Markdown tables | Improved; partial for unusual markup | `_table` emits dedicated table slices; preserves nested tables, exact values, empty cells, and spans. New regressions verify generated headers for headerless tables, consistent widths on irregular rows, and grouped headers from combined `rowspan`/`colspan`. Existing engine coverage verifies nested tables and span behavior. Header inference uses `<thead>` or leading all-`th` rows; all-empty rows are omitted. | Keep existing implementation; add tests only for concrete malformed markup seen in benchmark data. |
 | Smart slicing and ranking | Partial | `_parse` visits h1-h4 and keeps tables separate. `inspect_url` ranks by query overlap, title overlap, and a numeric-query table boost. It does not enforce the suggested ~40-character minimum. Current tests verify ranking and stable IDs, not short-fragment behavior. | Defer in this increment; avoid changing ordering or slice behavior without a precise fixture. |
 | Response-size limits | Complete for current contract | `_size` uses ASCII-escaped JSON size; inspect and open apply separate caps and open truncates content while retaining valid JSON. Existing tests cover both limits. | Preserve current behavior. |
 
@@ -70,6 +72,7 @@ The focused tests demonstrated two issues: a large `translateX()` left ordinary 
 - [ ] Review fetching, JavaScript-shell detection, and Playwright fallback edge cases.
 - [x] Remove visible navigation/footer boilerplate while preserving main content; focused regression test passes.
 - [x] Detect additional common clipped, zero-size, collapsed, and off-screen text patterns without removing ordinary visible controls.
+- [x] Normalize headerless/irregular table Markdown and preserve grouped header relationships, empty cells, and exact numeric text.
 - [ ] Review other visible boilerplate and less common hidden-content patterns against fixtures.
 - [ ] Review section, link, metadata/date, and table extraction needs while preserving existing response shapes.
 - [x] Make focused `reader.py` changes, run relevant reader/engine tests, and record actual results.
@@ -103,17 +106,19 @@ The installed `produck@produck` plugin is enabled. Its listed skills support dra
 - Account cache regression tests: added five cases for account-ID differences, auth-header differences, cookie differences, same-account cache reuse, and cross-origin credential removal. All five passed against the existing implementation before any `reader.py` change; no cache implementation change was needed.
 - Full validation after tests: `test_player3_reader.py` — 10 passed; `test_reader.py` — 4 passed; `test_engine.py` — 7 passed. `git diff --check` passed. Existing Starlette/httpx deprecation warning and expected mocked failure logs remain.
 - Local test milestone commit: `test(reader): verify account cache isolation` — `4747ae6` (short hash). No `reader.py` change was needed because the account isolation tests passed against the existing implementation.
+- Table test-first regressions: headerless table, ragged rows with empty cells/exact decimals, and combined rowspan/colspan headers each failed against the prior implementation. Existing `test_engine.py::test_nested_tables_and_spans` already covered nested tables and was kept unchanged.
+- Table implementation validation: `test_player3_reader.py` — 13 passed; `test_reader.py` — 4 passed; `test_engine.py` — 7 passed; `git diff --check` passed (only Git's existing LF-to-CRLF working-copy notice appeared).
 
 ## Current work and next steps
 
-Three safety increments are complete: navigation/footer removal; stronger clipped, zero-size, collapsed, and off-screen detection; and large `translateX()` detection with narrower prompt-injection rules that preserve benign technical text. The account/session cache audit is now covered by five passing regressions; existing cache and redirect code required no changes. Reader public APIs and `finder.py` helper integrations are unchanged. Date metadata still has no internal use under the current reader interface; do not expose it without discussing the API contract.
+The safety milestones and account/session cache tests are complete. The table milestone now preserves no-header data rows, rectangular Markdown, grouped header relationships, and exact numeric strings; nested-table and existing route behavior still pass. Reader public APIs and `finder.py` helper integrations are unchanged. Date metadata still has no internal use under the current reader interface; do not expose it without discussing the API contract.
 
 ## Session handoff
 
-- Accomplished: audited the current cache and redirects; added account/session isolation regressions; verified existing behavior already isolates account IDs, auth headers, and cookies and reuses same-account cache entries safely.
-- Files changed this milestone: `test_player3_reader.py` and `PLAYER3_PROGRESS.md`; `reader.py` did not need modification. `.gitignore` remains unmodified and unstaged.
-- Tests run: the five new cache/redirect tests passed against the current implementation; full suites passed: Player 3 tests 10/10, reader tests 4/4, engine tests 7/7; `git diff --check` passed.
-- Unfinished: remaining benchmark gaps include header/aside cleanup, table irregularities, meaningful short-fragment handling, and any date API decision.
+- Accomplished: audited and improved table rendering for headerless tables, irregular widths, empty cells, exact numeric values, and grouped rowspan/colspan headers; verified nested table behavior remains covered.
+- Files changed this milestone: `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`; `.gitignore` remains unmodified and unstaged. `server.py` and `finder.py` were not changed.
+- Tests run: all three new table regressions failed before implementation; after implementation `test_player3_reader.py` passed 13/13, `test_reader.py` 4/4, `test_engine.py` 7/7, and `git diff --check` passed.
+- Unfinished: table header inference for unusual markup and all-empty rows; remaining gaps include header/aside cleanup, meaningful short-fragment handling, and any date API decision.
 - Compatibility risks: no reader signatures or response formats changed; no `finder.py` dependency changes.
 - Blockers/permissions: no pending permission requests. Local commits `1382948`, `ebbe0b7`, and `4747ae6` are on `samvesh`; no push or merge.
-- Exact next steps: (1) audit header/aside cleanup against extraction fixtures, (2) review table irregularity and missing-header behavior, (3) inspect short-fragment effects on ranking, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
+- Exact next steps: (1) commit the verified table milestone, (2) audit header/aside cleanup against extraction fixtures, (3) inspect short-fragment effects on ranking, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
