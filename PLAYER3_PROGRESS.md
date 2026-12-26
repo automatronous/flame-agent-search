@@ -96,6 +96,7 @@ The installed `produck@produck` plugin is enabled. Its listed skills support dra
 - Updated benchmark audit: read-only review of current `reader.py`, the reader calls in `server.py`, and relevant existing tests; no tests run and no code changed in this audit session.
 - Test-first transform/directive increment: new transform-hidden and benign technical-content tests both failed before implementation. The first test was changed from directive text to ordinary hidden pricing text after discovering the prompt filter masked the CSS gap.
 - Validation after implementation: `.venv\\Scripts\\python.exe -m unittest -v test_player3_reader` — 5 passed; `... -m unittest -v test_reader` — 4 passed; `... -m unittest -v test_engine` — 7 passed. `git diff --check` passed. Existing Starlette/httpx deprecation warning and mocked error logs remain.
+- Local commit: `fix(reader): filter transform-hidden and preserve technical text` — `1382948` (short hash).
 
 ## Current work and next steps
 
@@ -106,6 +107,6 @@ Three safety increments are complete: navigation/footer removal; stronger clippe
 - Accomplished: audited current reader against updated requirements; added test-first transform-hidden and false-positive coverage; fixed both demonstrated safety gaps.
 - Files changed: `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`; `.gitignore` remains unmodified and unstaged.
 - Tests run: both new targeted tests failed before the fix; after the fix, Player 3 tests 5/5, reader tests 4/4, and engine tests 7/7 passed; `git diff --check` passed.
-- Unfinished: local milestone commit pending; other benchmark gaps are listed above, including cache edge tests, header/aside cleanup, table irregularities, meaningful short-fragment handling, and any date API decision.
-- Blockers/permissions: no pending permission requests. User authorized local Player 3 milestone commits on `samvesh`; no push or merge is authorized.
-- Exact next step: stage only `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`, then create a conventional local commit for the verified safety milestone.
+- Unfinished: other benchmark gaps are listed above, including cache edge tests, header/aside cleanup, table irregularities, meaningful short-fragment handling, and any date API decision.
+- Blockers/permissions: no pending permission requests. Commit `1382948` is local on `samvesh`; no push or merge was done.
+- Exact next steps: (1) audit and add account/session cache isolation tests, (2) assess header/aside boilerplate and prompt-filter edge cases, (3) review table irregularity and slicing gaps, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
