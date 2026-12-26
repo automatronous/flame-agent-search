@@ -555,6 +555,7 @@ def _rank(rows, query, role, freshness):
     if isinstance(max_age, bool) or not isinstance(max_age, (int, float)) or max_age < 0:
         max_age = None
     year_terms = {value for value in terms if re.fullmatch(r"(?:19|20)\d{2}", value)}
+    annual = re.search(r"\b(?:FY\s*)?((?:19|20)\d{2})\s+annual report\b", query, re.I)
     recent = max_age is not None or bool(terms & _RECENT_TERMS) or bool(year_terms)
     ranked = {}
     for index, (url, title, snippet) in enumerate(rows):
@@ -583,9 +584,17 @@ def _rank(rows, query, role, freshness):
             words.update({"paid", "plan"})
         exact_report = bool(citation and host == "tile.loc.gov"
                             and urlsplit(url).path.split("/")[-1].lower() == report + ".pdf")
+        filename = unquote(urlsplit(url).path.split("/")[-1]).lower()
+        issuer_report = bool(
+            annual and filename.endswith(".pdf")
+            and re.search(r"annual[ _-]*report", filename)
+            and annual[1] in reader._terms(filename)
+            and (set(host.split(".")[:-1]) & terms & reader._terms(filename)
+                 - {"www", "annual", "report", "investor", "reports", "financial"})
+        )
         if len(intent_terms) > 1 and not core & words and not exact_report:
             continue
-        if minimum_matches and len(intent_terms & words) < minimum_matches and not exact_report:
+        if len(intent_terms & words) < minimum_matches and not (exact_report or issuer_report):
             continue
         candidate_versions = {
             tuple(map(int, value.split("."))) for value in _NUMBERED_VERSION.findall(main + " " + snippet)
@@ -612,7 +621,7 @@ def _rank(rows, query, role, freshness):
             0.35
             if noise
             else 0.95
-            if primary_source or primary
+            if primary_source or primary or issuer_report
             else 0.86
             if official_match and host.startswith(("docs.", "developers."))
             else 0.72
@@ -670,6 +679,8 @@ def _rank(rows, query, role, freshness):
         reasons = [f"{matches} query terms matched"]
         if exact_report:
             reasons.append("exact U.S. Reports citation")
+        if issuer_report:
+            reasons.append("issuer annual report for requested year")
         if role_hits:
             reasons.append("role: " + ", ".join(role_hits[:3]))
         if primary:
@@ -744,7 +755,8 @@ def _rank(rows, query, role, freshness):
             score -= 12
         court_pdf = (case_match and host.endswith(".uscourts.gov")
                      and "/opndir/" in lower and lower.endswith(".pdf"))
-        priority = not blocked, exact_report or court_pdf, case_match, role_match, authoritative, score, version, -index
+        priority = (not blocked, exact_report or court_pdf or issuer_report, case_match,
+                    role_match, authoritative, score, version, -index)
         if url not in ranked or priority > ranked[url][0]:
             ranked[url] = priority, result
     output = {"results": []}
