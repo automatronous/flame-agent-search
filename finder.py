@@ -30,6 +30,10 @@ if not log.hasHandlers():
 _ROLES = {
     "finance financial accounting": "price pricing billing cost fees revenue assets earnings annual financial investor 10k sec",
     "engineering engineer developer": "api architecture limits quotas reference sdk implementation engineering cpu memory runtime",
+    "research researcher academic scientist": "research study paper dataset methodology peer reviewed findings original source",
+    "student learner education": "education textbook university course syllabus examples learning resource",
+    "auditor audit reviewer compliance": "audit annual report controls compliance disclosure filing policy evidence",
+    "buyer purchasing procurement purchaser": "specifications pricing warranty official product vendor comparison availability",
     "security infosec": "security isolation compliance cve advisory vulnerability encryption authentication sandbox vulnerabilities",
     "disaster relief emergency": "emergency disaster relief shelters shelter evacuation aid alerts gov feeding responders survivors deployed fema",
     "festival events": "festival lineup schedule tickets venue program events catering festivals outdoor vendor concessions permit stall organizers",
@@ -38,6 +42,14 @@ _ROLES = {
     "sales": "pricing customers case benefits plans enterprise",
 }
 _DATE = re.compile(r"(?<!\d)((?:19|20)\d{2})(?:[-/.](\d{1,2})[-/.](\d{1,2}))?(?!\d)")
+_DATE_FULL = re.compile(r"(?<!\d)((?:19|20)\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)")
+_DATE_LABEL = re.compile(r"\b(?:published|updated|modified|release date|last modified|date)\s*[:=-]\s*", re.I)
+_RFC_DATE = re.compile(
+    r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+\d{1,2}\s+"
+    r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+"
+    r"\d{4}(?:\s+\d{2}:\d{2}(?::\d{2})?\s+GMT)?\b", re.I
+)
+_CLAIM_NUMBER = re.compile(r"(?<!\w)\d[\d,]*(?:\.\d+)?%?(?!\w)")
 _VERSION = re.compile(r"\b(?:v|version[ -]*|edition[ -]*)(\d{1,4}(?:\.\d{1,4})*)\b", re.I)
 _NUMBERED_VERSION = re.compile(r"(?<!\d)(\d{1,3}\.\d{1,4}(?:\.\d{1,4})*)(?!\d)")
 _SPAM = re.compile(
@@ -119,6 +131,28 @@ def _dates(text):
     return dates
 
 
+def _labeled_dates(text):
+    dates = []
+    for match in _DATE_LABEL.finditer(text):
+        dates.extend(_dates(text[match.end() : match.end() + 48]))
+    return dates
+
+
+def _snippet_dates(text):
+    dates = _labeled_dates(text)
+    for year, month, day in _DATE_FULL.findall(text):
+        try:
+            dates.append(date(int(year), int(month), int(day)))
+        except ValueError:
+            pass
+    for stamp in _RFC_DATE.findall(text):
+        try:
+            dates.append(parsedate_to_datetime(stamp).date())
+        except (TypeError, ValueError, OverflowError):
+            pass
+    return dates
+
+
 def _extract(response):
     base = str(response.url)
     text = response.text
@@ -129,30 +163,27 @@ def _extract(response):
         for row in obj:
             if isinstance(row, dict):
                 link = row.get("url") or row.get("href") or row.get("link")
-                if link:
+                if isinstance(link, str) and link.strip():
+                    link = link.strip()
+                    published = next(
+                        (
+                            row.get(key)
+                            for key in (
+                                "date", "datePublished", "published", "published_date",
+                                "last_updated", "updated_at", "dateModified",
+                            )
+                            if row.get(key)
+                        ),
+                        "",
+                    )
                     yield (
                         urljoin(base, link),
-                        row.get("title") or link,
+                        str(row.get("title") or link),
                         " ".join(
                             str(value)
                             for value in (
                                 row.get("snippet") or row.get("body") or "",
-                                next(
-                                    (
-                                        row.get(key)
-                                        for key in (
-                                            "date",
-                                            "datePublished",
-                                            "published",
-                                            "published_date",
-                                            "last_updated",
-                                            "updated_at",
-                                            "dateModified",
-                                        )
-                                        if row.get(key)
-                                    ),
-                                    "",
-                                ),
+                                f"Published: {published}" if published else "",
                                 row.get("version") or row.get("edition") or "",
                             )
                             if value
@@ -477,7 +508,7 @@ def _discover(query, role, freshness=None):
     rows = []
 
     def timeout():
-        return max(0.1, min(2.5, deadline - monotonic()))
+        return max(0.1, min(2.0, deadline - monotonic()))
 
     results = []
 
@@ -488,7 +519,9 @@ def _discover(query, role, freshness=None):
             results = _rank(rows, query, role, freshness)["results"]
 
     def enough():
-        return sum(item["trust"] >= 0.72 for item in results) >= 3
+        qualified = [item for item in results if item["trust"] >= 0.72]
+        hosts = {reader._origin(item["url"])[1] for item in qualified}
+        return len(qualified) >= 3 and len(hosts) >= 2
 
     for backend in ("tavily", "exa"):
         key = os.getenv(backend.upper() + "_API_KEY")
@@ -542,6 +575,9 @@ def _rank(rows, query, role, freshness):
     elif factual:
         minimum_matches = min(minimum_matches, 3)
     requested_versions = {tuple(map(int, value.split("."))) for value in _NUMBERED_VERSION.findall(query)}
+    query_numbers = {value.replace(",", "") for value in _CLAIM_NUMBER.findall(query)}
+    quoted_claims = [reader._clean(value).casefold()
+                     for value in re.findall(r"[\"“]([^\"”]{4,})[\"”]", query)]
     role_terms = set()
     for names, keywords in _ROLES.items():
         if reader._terms(str(role)) & set(names.split()):
@@ -567,6 +603,10 @@ def _rank(rows, query, role, freshness):
             snippet = ""
         main = title + " " + unquote(url)
         text = (main + " " + snippet).casefold()
+        candidate_numbers = {value.replace(",", "")
+                             for value in _CLAIM_NUMBER.findall(main + " " + snippet)}
+        numeric_matches = len(query_numbers & candidate_numbers)
+        quoted_matches = sum(claim in text for claim in quoted_claims)
         words = reader._terms(text.replace("10-k", "10k"))
         matches = len(terms & words)
         if pricing and words & {"pricing", "price", "billing", "cost", "prices"}:
@@ -596,6 +636,8 @@ def _rank(rows, query, role, freshness):
             or bool(_SPAM.search(text))
         )
         official_match = bool(set(host.split(".")) & terms)
+        domain_tokens = set(host.split(".")) - {"www", "docs", "co", "org", "com", "net", "gov", "edu"}
+        brand_match = bool(domain_tokens & reader._terms(title) & terms)
         trust = (
             0.35
             if noise
@@ -603,6 +645,8 @@ def _rank(rows, query, role, freshness):
             if primary_source or primary
             else 0.86
             if official_match and host.startswith(("docs.", "developers."))
+            else 0.82
+            if brand_match
             else 0.72
             if official_match
             else 0.55
@@ -621,6 +665,10 @@ def _rank(rows, query, role, freshness):
             + min(3, len(role_hits)) * 2
             + min(2, len(role_focus)) * 4
         )
+        if query_numbers:
+            score += 4 if numeric_matches == len(query_numbers) else 1.5 * numeric_matches - 2
+        if quoted_claims:
+            score += 3 * quoted_matches - 2 * (len(quoted_claims) - quoted_matches)
         others = set()
         for keywords in _ROLES.values():
             others.update(keywords.split())
@@ -652,11 +700,13 @@ def _rank(rows, query, role, freshness):
             score -= 4
         if "paralympic" in url.lower() and "paralympic" not in str(query).lower():
             score -= 15
-        if case and host.endswith(("courtlistener.com", "justia.com")):
-            score -= 15
         if language_noise:
             score -= 6
         reasons = [f"{matches} query terms matched"]
+        if query_numbers:
+            reasons.append(f"{numeric_matches}/{len(query_numbers)} numeric claim values matched")
+        if quoted_claims:
+            reasons.append(f"{quoted_matches}/{len(quoted_claims)} quoted claim phrases matched")
         if role_hits:
             reasons.append("role: " + ", ".join(role_hits[:3]))
         if primary:
@@ -667,10 +717,9 @@ def _rank(rows, query, role, freshness):
             reasons.append("aggregator/noise domain")
         if trust < 0.4:
             reasons.append("possible promotional content")
-        dates = _dates(main)
-        years = {d.year for d in dates}
-        dates.extend(d for d in _dates(snippet) if not years or d.year in years)
-        published = max(dates, default=None)
+        # Explicit date labels outweigh years that are part of a title or URL.
+        dates = _dates(main) + _snippet_dates(snippet)
+        published = max((value for value in dates if value <= today), default=None)
         if published:
             reasons.append(f"date signal {published.isoformat()}")
             if year_terms:
@@ -695,12 +744,13 @@ def _rank(rows, query, role, freshness):
                     score -= 10
                     reasons.append("outside freshness window")
             else:
-                score -= 2
+                score -= 4
+                reasons.append("publication date unavailable")
             versions = _VERSION.findall(main + " " + snippet)
             if versions:
                 version = max(tuple(map(int, v.split("."))) for v in versions)
                 score += 4 * version[0] / (version[0] + 5)
-            if words & {"deprecated", "legacy", "archived", "obsolete"}:
+            if words & {"deprecated", "legacy", "archive", "archives", "archived", "obsolete"}:
                 score -= 6
         result = {
             "url": url,
@@ -711,7 +761,7 @@ def _rank(rows, query, role, freshness):
         }
         authoritative = trust >= 0.85 and bool(core & words) and not language_noise
         case_match = bool(case and legal_source and parties <= words and not noise)
-        role_match = bool(role_focus and not noise and not language_noise and (core & words or not matches))
+        role_match = bool(role_hits and not noise and not language_noise and (core & words or not matches))
         lower, asked = url.lower(), str(query).lower()
         blocked = lower.endswith(".xlsx") or any(
             host == d or host.endswith("." + d)

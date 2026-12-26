@@ -79,6 +79,13 @@ class ReaderTest(unittest.TestCase):
         slices, _ = reader._parse("<p>Short but only content.</p>")
         self.assertEqual(list(slices.values())[0]["content"], "Short but only content.")
 
+    def test_long_prose_is_split_into_focused_sections(self):
+        source = "<h1>Evidence</h1><p>" + ("Useful evidence sentence. " * 150) + "</p>"
+        slices, _ = reader._parse(source)
+        sections = [item for item in slices.values() if item["kind"] == "section"]
+        self.assertGreater(len(sections), 1)
+        self.assertTrue(all(len(item["content"]) <= 1400 for item in sections))
+
     def test_byte_limits(self):
         self.page("<table><tr><td>" + "🎉" * 80000 + "</td></tr></table>" + "<h2>Item</h2>text" * 1000)
         data = reader.inspect_url(URL, "")

@@ -133,3 +133,38 @@ class EngineTests(unittest.TestCase):
         rows = [("https://python.org/", "Python documentation", "General Python home page")]
         response = finder._rank(rows, "Python requests timeout documentation", "engineering", None)
         self.assertEqual(response["results"], [])
+
+    def test_role_aliases_rank_research_and_audit_evidence(self):
+        rows = [
+            ("https://papers.example/climate", "Climate report",
+             "Peer reviewed research study dataset methodology"),
+            ("https://climate.gov/report", "Climate report",
+             "Annual audit controls compliance disclosure"),
+        ]
+        researcher = finder._rank(rows, "climate report", "researcher", None)["results"]
+        auditor = finder._rank(rows, "climate report", "auditor", None)["results"]
+        self.assertIn("papers.example", researcher[0]["url"])
+        self.assertIn("climate.gov", auditor[0]["url"])
+
+    def test_numeric_and_quoted_claims_rank_without_dropping_sparse_snippets(self):
+        rows = [
+            ("https://summary.example/report", "Agency revenue report",
+             'Revenue was 18 points in 2024. Regional estimate.'),
+            ("https://agency.gov/report", "Agency revenue report",
+             'Revenue was 18% in 2024. "North region".'),
+        ]
+        result = finder._rank(rows, 'agency revenue report 2024 18% "North region"', None, None)["results"]
+        self.assertEqual(result[0]["url"], "https://agency.gov/report")
+        self.assertEqual(len(result), 2)
+
+    def test_labeled_current_date_beats_title_year_and_future_dates_are_ignored(self):
+        today = date.today().isoformat()
+        rows = [
+            ("https://docs.example/annual", "Annual 2024 service report", "Updated: " + today),
+            ("https://docs.example/future", "Annual 2024 service report", "Published: 2099-01-01"),
+        ]
+        result = finder._rank(rows, "current annual service report", None,
+                              {"max_age_days": 365})["results"]
+        self.assertEqual(result[0]["url"], "https://docs.example/annual")
+        self.assertEqual(result[0]["date"], today)
+        self.assertEqual(result[1]["date"], "2024-01-01")

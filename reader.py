@@ -314,12 +314,12 @@ def _parse(html, content_type=""):
     def add(kind, label, content):
         while content:
             end = len(content)
-            if kind != "table" and end > 2600:
-                end = content.rfind("\n", 900, 2601)
+            if kind != "table" and end > 1400:
+                end = content.rfind("\n", 400, 1401)
                 if end < 0:
-                    end = content.rfind(" ", 900, 2601)
+                    end = content.rfind(" ", 400, 1401)
                 if end < 0:
-                    end = 2600
+                    end = 1400
             part = content[:end]
             sid = f"s{len(slices) + 1}"
             slices[sid] = {
