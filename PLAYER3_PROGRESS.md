@@ -25,6 +25,7 @@ Quackathon × Hack the Flame 2.0, Produuck track: **Search for Agents**. The pro
 - Working branch: `samvesh`.
 - Safety implementation commit: `1382948` — `fix(reader): filter transform-hidden and preserve technical text`.
 - Progress handoff commit: `ebbe0b7` — `docs(progress): record reader safety milestone`.
+- Account-cache test commit: `4747ae6` — `test(reader): verify account cache isolation`.
 - The only remaining untracked file is the existing standard Python `.gitignore`; it is intentionally preserved and not part of Player 3 commits.
 - No push or merge has been made.
 
@@ -101,6 +102,7 @@ The installed `produck@produck` plugin is enabled. Its listed skills support dra
 - Account cache audit: inspected complete `_page` cache identity and `_fetch` redirect handling. Account IDs, headers, and cookies are part of the SHA-256 digest because the whole account JSON object is serialized with sorted keys; cache entries are reused only on digest match. Cross-origin redirects drop the account object before the next request.
 - Account cache regression tests: added five cases for account-ID differences, auth-header differences, cookie differences, same-account cache reuse, and cross-origin credential removal. All five passed against the existing implementation before any `reader.py` change; no cache implementation change was needed.
 - Full validation after tests: `test_player3_reader.py` — 10 passed; `test_reader.py` — 4 passed; `test_engine.py` — 7 passed. `git diff --check` passed. Existing Starlette/httpx deprecation warning and expected mocked failure logs remain.
+- Local test milestone commit: `test(reader): verify account cache isolation` — `4747ae6` (short hash). No `reader.py` change was needed because the account isolation tests passed against the existing implementation.
 
 ## Current work and next steps
 
@@ -111,7 +113,7 @@ Three safety increments are complete: navigation/footer removal; stronger clippe
 - Accomplished: audited the current cache and redirects; added account/session isolation regressions; verified existing behavior already isolates account IDs, auth headers, and cookies and reuses same-account cache entries safely.
 - Files changed this milestone: `test_player3_reader.py` and `PLAYER3_PROGRESS.md`; `reader.py` did not need modification. `.gitignore` remains unmodified and unstaged.
 - Tests run: the five new cache/redirect tests passed against the current implementation; full suites passed: Player 3 tests 10/10, reader tests 4/4, engine tests 7/7; `git diff --check` passed.
-- Unfinished: account isolation test milestone commit; remaining benchmark gaps include header/aside cleanup, table irregularities, meaningful short-fragment handling, and any date API decision.
+- Unfinished: remaining benchmark gaps include header/aside cleanup, table irregularities, meaningful short-fragment handling, and any date API decision.
 - Compatibility risks: no reader signatures or response formats changed; no `finder.py` dependency changes.
-- Blockers/permissions: no pending permission requests. Prior local commits are `1382948` and `ebbe0b7` on `samvesh`; no push or merge.
-- Exact next steps: (1) commit the verified account-cache regression coverage, (2) audit header/aside cleanup, (3) review table irregularity and slicing gaps, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
+- Blockers/permissions: no pending permission requests. Local commits `1382948`, `ebbe0b7`, and `4747ae6` are on `samvesh`; no push or merge.
+- Exact next steps: (1) audit header/aside cleanup against extraction fixtures, (2) review table irregularity and missing-header behavior, (3) inspect short-fragment effects on ranking, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
