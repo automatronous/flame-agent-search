@@ -791,6 +791,14 @@ def _rank(rows, query, role, freshness):
         case_match = bool(case and legal_source and parties <= words and not noise)
         role_match = bool(role_focus and not noise and not language_noise and (core & words or not matches))
         lower, asked = url.lower(), str(query).lower()
+        if "standings" in terms and terms & {"overall", "final", "rounds"}:
+            # Prefer the event to a participant profile or the championship match.
+            if re.search(r"(?:_at_the_|_final$|/team/|_qualification)", urlsplit(lower).path):
+                score -= 14
+            elif year_terms & prominent and "cup" in prominent and "cup" in terms:
+                score += 5
+                if reader._terms(title.split(" - ")[0]) <= terms:
+                    score += 12
         blocked = lower.endswith(".xlsx") or any(
             host == d or host.endswith("." + d)
             for d in ("britannica.com", "facebook.com", "study.com", "biography.com")

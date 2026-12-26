@@ -728,6 +728,13 @@ def _rank_slices(slices, query):
             value += 2.0
         if item["kind"] == "table":
             best = 0
+            if "standings" in terms and terms & {"overall", "final", "rounds"}:
+                if re.search(r"tournament ranking|overall standings|final standings", item["title"], re.I):
+                    value += 15
+                    if _trim_rows(item["content"], query) != item["content"]:
+                        value += 15
+                elif re.search(r"qualifying|^group \w$", item["title"], re.I):
+                    value -= 8
             matched_labels = set()
             for line in item["content"].split("\n"):
                 if line.startswith("|") and re.search(r"\d", line):
@@ -826,10 +833,14 @@ def _trim_rows(content, query):
     cut = next((i for i, line in enumerate(lines) if line.startswith("| ---")), None)
     if cut is None:
         return content
+    headers = [c.strip().lower() for c in lines[cut - 1].split("|")[1:-1]]
+    team = headers.index("team") if "team" in headers else None
     rows = []
     for line in lines[cut + 1 :]:
         cells = [c.strip() for c in line.split("|")[1:-1]]
         name = next((c for c in cells if re.search(r"[A-Za-z]", c)), "")
+        if team is not None and team < len(cells):
+            name = cells[team]
         label = set(_tokens(re.sub(r"\(.*?\)|\[.*?\]", "", name)))
         if label and (label <= terms if short else label & terms) and any(re.match(r"[+\-\u2212$]?\d", c) for c in cells):
             rows.append(line)
