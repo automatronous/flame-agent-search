@@ -474,13 +474,18 @@ def inspect_url(url: str, query: str, account=None) -> dict:
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         return {"outline": [], "warnings": [_failure(exc)]}
     terms = _terms(query)
-    numeric = bool(terms & set("assets inventories inventory price prices pricing cost rates dates date revenue total amount balance numbers figures fees schedule how many".split())
+    numeric = bool(terms & set("assets inventories inventory price prices pricing cost rates dates date revenue total amount balance numbers figures fees schedule population populations many".split())
                    or any(t.isdigit() for t in terms))
 
     def score(item):
-        overlap = len(terms & _terms(item["content"]))
-        title = len(terms & _terms(item["title"]))
-        return overlap + 2 * title + 3 * (numeric and item["kind"] == "table")
+        content_terms = _terms(item["content"])
+        title_terms = _terms(item["title"])
+        overlap = len(terms & content_terms)
+        title = len(terms & title_terms)
+        semantic_match = bool((terms - {term for term in terms if term.isdigit()})
+                              & (content_terms | title_terms))
+        table_bonus = 3 if numeric and item["kind"] == "table" and semantic_match else 0
+        return overlap + 2 * title + table_bonus
 
     ranked = sorted(slices.values(), reverse=True, key=score)
     result = {"outline": [], "warnings": warnings.copy()}

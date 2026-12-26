@@ -30,6 +30,11 @@ class Player3ReaderTest(unittest.TestCase):
         get.side_effect = reply
         return get
 
+    def _inspect_html(self, html, query):
+        slices, warnings = reader._parse(html)
+        with patch("reader._page", return_value=(b"", slices, warnings)):
+            return reader.inspect_url(URL, query)
+
     def test_navigation_and_footer_are_excluded_from_page_slices(self):
         html = """
         <body>
@@ -375,6 +380,47 @@ class Player3ReaderTest(unittest.TestCase):
         self.assertEqual(events["delay"], 800)
         self.assertTrue(events["closed"])
         self.assertLessEqual(events["launch_timeout"] + events["timeout"] + events["delay"], 4000)
+
+    def test_useful_short_fact_is_preserved_and_ranks_by_query(self):
+        html = """
+        <h2>Population</h2><p>42 million.</p>
+        <h2>Contact</h2><p>Call our office.</p>
+        """
+
+        data = self._inspect_html(html, "population")
+
+        self.assertEqual(data["outline"][0]["title"], "Population")
+        self.assertIn("42 million.", data["outline"][0]["preview"])
+        self.assertLess(len(data["outline"][0]["preview"]), 40)
+
+    def test_relevant_population_table_can_outrank_related_prose(self):
+        html = """
+        <h2>Population overview</h2>
+        <p>The population estimates summarize current regional totals and methodology.</p>
+        <table><caption>Regional count</caption>
+          <tr><th>Population</th><th>Value</th></tr>
+          <tr><td>All regions</td><td>42 million</td></tr>
+        </table>
+        """
+
+        data = self._inspect_html(html, "population")
+
+        self.assertEqual(data["outline"][0]["kind"], "table")
+        self.assertEqual(data["outline"][0]["title"], "Regional count")
+
+    def test_unrelated_table_does_not_beat_answering_prose_on_numeric_query(self):
+        html = """
+        <h2>Demographic overview</h2>
+        <p>France population was estimated at 68 million people in 2024.</p>
+        <table><caption>Pricing schedule</caption>
+          <tr><th>Year</th><th>Cost</th></tr><tr><td>2024</td><td>120</td></tr>
+        </table>
+        """
+
+        data = self._inspect_html(html, "population France 2024")
+
+        self.assertEqual(data["outline"][0]["kind"], "section")
+        self.assertEqual(data["outline"][0]["title"], "Demographic overview")
 
 
 if __name__ == "__main__":
