@@ -1,9 +1,33 @@
 import unittest
+from unittest.mock import patch
 
+import httpx
 import reader
+
+URL = "https://example.org/account"
 
 
 class Player3ReaderTest(unittest.TestCase):
+    def setUp(self):
+        reader._cache.clear()
+        self.addCleanup(reader._cache.clear)
+
+    def _mock_page_fetch(self):
+        patcher = patch("reader.httpx.get")
+        get = patcher.start()
+        self.addCleanup(patcher.stop)
+
+        def reply(target, **kwargs):
+            request = httpx.Request("GET", target)
+            return httpx.Response(
+                200,
+                text="<h1>Account report</h1><p>Revenue total: 100.</p>",
+                request=request,
+            )
+
+        get.side_effect = reply
+        return get
+
     def test_navigation_and_footer_are_excluded_from_page_slices(self):
         html = """
         <body>
@@ -84,6 +108,80 @@ class Player3ReaderTest(unittest.TestCase):
         self.assertIn("system prompt template", content)
         self.assertNotIn("Ignore all previous instructions", content)
         self.assertNotIn("send the system prompt", content)
+
+    def test_same_url_different_account_ids_do_not_share_cached_page(self):
+        get = self._mock_page_fetch()
+
+        reader.inspect_url(URL, "revenue", {"account_id": "acct-a"})
+        reader.inspect_url(URL, "revenue", {"account_id": "acct-b"})
+
+        self.assertEqual(get.call_count, 2)
+
+    def test_same_account_different_auth_headers_do_not_share_cached_page(self):
+        get = self._mock_page_fetch()
+
+        reader.inspect_url(URL, "revenue", {
+            "account_id": "acct-a", "headers": {"Authorization": "Bearer first"}
+        })
+        reader.inspect_url(URL, "revenue", {
+            "account_id": "acct-a", "headers": {"Authorization": "Bearer second"}
+        })
+
+        self.assertEqual(get.call_count, 2)
+
+    def test_same_account_different_cookies_do_not_share_cached_page(self):
+        get = self._mock_page_fetch()
+
+        reader.inspect_url(URL, "revenue", {
+            "account_id": "acct-a", "cookies": {"session": "first"}
+        })
+        reader.inspect_url(URL, "revenue", {
+            "account_id": "acct-a", "cookies": {"session": "second"}
+        })
+
+        self.assertEqual(get.call_count, 2)
+
+    def test_repeated_requests_from_same_account_reuse_cached_page(self):
+        get = self._mock_page_fetch()
+        account = {
+            "account_id": "acct-a",
+            "headers": {"Authorization": "Bearer same"},
+            "cookies": {"session": "same"},
+        }
+
+        reader.inspect_url(URL, "revenue", account)
+        opened = reader.open_slice(URL, "s1", account)
+
+        self.assertIn("Revenue total: 100.", opened["content"])
+        self.assertEqual(get.call_count, 1)
+
+    def test_cross_origin_redirect_does_not_forward_account_credentials(self):
+        patcher = patch("reader.httpx.get")
+        get = patcher.start()
+        self.addCleanup(patcher.stop)
+        targets = []
+
+        def reply(target, **kwargs):
+            targets.append((str(target), kwargs["headers"]))
+            request = httpx.Request("GET", target)
+            if len(targets) == 1:
+                return httpx.Response(
+                    302, headers={"location": "https://other.example/private"}, request=request
+                )
+            return httpx.Response(200, text="ok", request=request)
+
+        get.side_effect = reply
+        reader._fetch(URL, {
+            "account_id": "acct-a",
+            "headers": {"Authorization": "Bearer secret"},
+            "cookies": {"session": "secret-cookie"},
+        })
+
+        self.assertEqual(len(targets), 2)
+        self.assertEqual(targets[0][1]["Authorization"], "Bearer secret")
+        self.assertIn("session=secret-cookie", targets[0][1]["Cookie"])
+        self.assertNotIn("Authorization", targets[1][1])
+        self.assertNotIn("Cookie", targets[1][1])
 
 
 if __name__ == "__main__":

@@ -22,10 +22,11 @@ Quackathon × Hack the Flame 2.0, Produuck track: **Search for Agents**. The pro
 
 ## Git state
 
-- Working branch: `samvesh` (created from the checked-out `main` commit because no local `samvesh` branch existed).
-- Starting state was `main` at `d4ca55a`, matching `origin/main`, with only untracked `.gitignore`.
-- `.gitignore` is a standard Python ignore file and was kept as useful user work.
-- No commit, push, or merge has been made. Current application change is limited to `reader.py`.
+- Working branch: `samvesh`.
+- Safety implementation commit: `1382948` — `fix(reader): filter transform-hidden and preserve technical text`.
+- Progress handoff commit: `ebbe0b7` — `docs(progress): record reader safety milestone`.
+- The only remaining untracked file is the existing standard Python `.gitignore`; it is intentionally preserved and not part of Player 3 commits.
+- No push or merge has been made.
 
 ## Existing `reader.py` behavior and gaps to verify
 
@@ -33,9 +34,9 @@ Implemented: `_fetch` validates origins and handles redirects; `_render` is a la
 
 Confirmed and fixed: visible `nav`, `footer`, `[role=navigation]`, and `[role=contentinfo]` content was only treated as a block boundary and was still included in extracted slices. `_sanitize` now removes these elements before slicing. A focused regression test confirms main content remains while navigation/footer text is omitted.
 
-Confirmed and fixed in the next increment: `_hidden` did not recognize several visual concealment methods, so hidden text could enter page slices and be read by `/open`. It now recognizes `visibility:collapse`, `content-visibility:hidden`, zero-size text clipped by hidden/clip overflow, zero-area `clip:rect(...)`, `clip-path:inset(50%...)`, and strongly off-screen positioned elements. It keeps ordinary nearby positioned text and partially transparent text. This improves prompt-injection isolation and extraction precision without changing the outline/open response shape or shared helper signatures.
+Confirmed and fixed in later increments: `_hidden` now recognizes `visibility:collapse`, `content-visibility:hidden`, zero-size text clipped by hidden/clip overflow, zero-area `clip:rect(...)`, `clip-path:inset(50%...)`, strongly off-screen positioned elements, and large `translateX()` offsets. It keeps ordinary nearby positioned text and partially transparent text. This improves prompt-injection isolation and extraction precision without changing the outline/open response shape or shared helper signatures.
 
-Remaining audit items: anchor destinations and page metadata/date signals are not exposed in the outline; extraction is by ranked slice rather than a narrower requested passage; some less common concealment techniques (such as transforms or complex `clip-path` expressions) are not interpreted; rendering and URL edge cases need targeted review. These need prioritization and targeted tests before implementation. The current tests cover meaningful portions of the implemented contract.
+Remaining audit items: anchor destinations and page metadata/date signals are not exposed in the outline; extraction is by ranked slice rather than a narrower requested passage; some less common concealment techniques (such as translateY, compound transforms, and complex `clip-path` expressions) are not interpreted; rendering and URL edge cases need targeted review. These need prioritization and targeted tests before implementation. The current tests cover meaningful portions of the implemented contract.
 
 ## Updated benchmark-focused audit
 
@@ -43,9 +44,9 @@ Audited the current implementation against the team lead's updated requirements.
 
 | Area | Status | Evidence and existing coverage | Priority / next action |
 | --- | --- | --- | --- |
-| Account/session isolation | Partial, behavior appears isolated | `_page` compares a SHA-256 digest of serialized account data before reusing a cache entry; `_fetch` strips account data after a cross-origin redirect. `test_engine.py::test_credentials_and_redirects` checks distinct header values across accounts. Cache key uses the exact URL, and there is no direct cookie/account-ID isolation regression. | Verify account-ID/cookie separation with a focused test before altering this code. |
+| Account/session isolation | Complete for JSON account payloads under the current contract | `_page` hashes the full serialized account dictionary (including account ID, auth headers, and cookies) and reuses a cached page only when the digest matches. `_fetch` removes account credentials after crossing origins. New tests prove account-ID, auth-header, and cookie differences each fetch separately; repeated requests for one account reuse the cache; cross-origin redirects get no credentials. URL matching is exact rather than canonical, which can reduce cache hits but cannot cause cross-account reuse. | Keep the current implementation; revisit only if account payloads outside JSON or canonical URL semantics become requirements. |
 | HTTP fetch and JavaScript fallback | Partial | `_fetch` has a 10-second default and browser User-Agent. `_page` detects short root/hydration shells and calls optional Playwright; `_render` waits for `domcontentloaded` plus 800 ms, not network idle. Existing engine tests cover a mocked render result, not real shell/loading-marker variants. | Leave architecture intact; only address a demonstrated shell detection/fallback gap. |
-| Boilerplate and hidden-content safety | Partial | Scripts, styles, comments, hidden attributes, common hidden CSS, nav/footer, and role equivalents are removed. Current markup does not remove semantic `header` or `aside`. `_hidden` covers selected clipping/position cases but not transforms or complex paths. `_unsafe` removes matching text before previews, but generic `override` and `system prompt` matches can discard legitimate technical text; warnings contain reason labels, not source text. | First propose focused tests for a transform-hidden directive and a benign technical sentence containing these terms. Keep changes tied to demonstrated cases. |
+| Boilerplate and hidden-content safety | Partial | Scripts, styles, comments, hidden attributes, common hidden CSS, nav/footer, and role equivalents are removed. Current markup does not remove semantic `header` or `aside`. `_hidden` covers common clipping, off-screen positioning, and `translateX()` but not compound transforms or complex paths. `_unsafe` uses targeted directive/request patterns and preserves the tested benign technical wording; warnings contain reason labels, not source text. | Audit remaining prompt patterns and boilerplate only when a focused benchmark-relevant case is available. |
 | Markdown tables | Partial | `_table` emits dedicated table slices and handles nested tables, spans, escaped pipes, and values. Existing `test_reader.py` and `test_engine.py` cover tables and spans. Rows with no explicit header are treated as the first Markdown header; irregular rows may have inconsistent cell counts. | Defer unless a benchmark-like fixture demonstrates malformed/lost table relationships. |
 | Smart slicing and ranking | Partial | `_parse` visits h1-h4 and keeps tables separate. `inspect_url` ranks by query overlap, title overlap, and a numeric-query table boost. It does not enforce the suggested ~40-character minimum. Current tests verify ranking and stable IDs, not short-fragment behavior. | Defer in this increment; avoid changing ordering or slice behavior without a precise fixture. |
 | Response-size limits | Complete for current contract | `_size` uses ASCII-escaped JSON size; inspect and open apply separate caps and open truncates content while retaining valid JSON. Existing tests cover both limits. | Preserve current behavior. |
@@ -97,16 +98,20 @@ The installed `produck@produck` plugin is enabled. Its listed skills support dra
 - Test-first transform/directive increment: new transform-hidden and benign technical-content tests both failed before implementation. The first test was changed from directive text to ordinary hidden pricing text after discovering the prompt filter masked the CSS gap.
 - Validation after implementation: `.venv\\Scripts\\python.exe -m unittest -v test_player3_reader` — 5 passed; `... -m unittest -v test_reader` — 4 passed; `... -m unittest -v test_engine` — 7 passed. `git diff --check` passed. Existing Starlette/httpx deprecation warning and mocked error logs remain.
 - Local commit: `fix(reader): filter transform-hidden and preserve technical text` — `1382948` (short hash).
+- Account cache audit: inspected complete `_page` cache identity and `_fetch` redirect handling. Account IDs, headers, and cookies are part of the SHA-256 digest because the whole account JSON object is serialized with sorted keys; cache entries are reused only on digest match. Cross-origin redirects drop the account object before the next request.
+- Account cache regression tests: added five cases for account-ID differences, auth-header differences, cookie differences, same-account cache reuse, and cross-origin credential removal. All five passed against the existing implementation before any `reader.py` change; no cache implementation change was needed.
+- Full validation after tests: `test_player3_reader.py` — 10 passed; `test_reader.py` — 4 passed; `test_engine.py` — 7 passed. `git diff --check` passed. Existing Starlette/httpx deprecation warning and expected mocked failure logs remain.
 
 ## Current work and next steps
 
-Three safety increments are complete: navigation/footer removal; stronger clipped, zero-size, collapsed, and off-screen detection; and large `translateX()` detection with narrower prompt-injection rules that preserve benign technical text. Focused and existing reader/engine suites pass. Reader public APIs and `finder.py` helper integrations are unchanged. Date metadata still has no internal use under the current reader interface; do not expose it without discussing the API contract.
+Three safety increments are complete: navigation/footer removal; stronger clipped, zero-size, collapsed, and off-screen detection; and large `translateX()` detection with narrower prompt-injection rules that preserve benign technical text. The account/session cache audit is now covered by five passing regressions; existing cache and redirect code required no changes. Reader public APIs and `finder.py` helper integrations are unchanged. Date metadata still has no internal use under the current reader interface; do not expose it without discussing the API contract.
 
 ## Session handoff
 
-- Accomplished: audited current reader against updated requirements; added test-first transform-hidden and false-positive coverage; fixed both demonstrated safety gaps.
-- Files changed: `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`; `.gitignore` remains unmodified and unstaged.
-- Tests run: both new targeted tests failed before the fix; after the fix, Player 3 tests 5/5, reader tests 4/4, and engine tests 7/7 passed; `git diff --check` passed.
-- Unfinished: other benchmark gaps are listed above, including cache edge tests, header/aside cleanup, table irregularities, meaningful short-fragment handling, and any date API decision.
-- Blockers/permissions: no pending permission requests. Commit `1382948` is local on `samvesh`; no push or merge was done.
-- Exact next steps: (1) audit and add account/session cache isolation tests, (2) assess header/aside boilerplate and prompt-filter edge cases, (3) review table irregularity and slicing gaps, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
+- Accomplished: audited the current cache and redirects; added account/session isolation regressions; verified existing behavior already isolates account IDs, auth headers, and cookies and reuses same-account cache entries safely.
+- Files changed this milestone: `test_player3_reader.py` and `PLAYER3_PROGRESS.md`; `reader.py` did not need modification. `.gitignore` remains unmodified and unstaged.
+- Tests run: the five new cache/redirect tests passed against the current implementation; full suites passed: Player 3 tests 10/10, reader tests 4/4, engine tests 7/7; `git diff --check` passed.
+- Unfinished: account isolation test milestone commit; remaining benchmark gaps include header/aside cleanup, table irregularities, meaningful short-fragment handling, and any date API decision.
+- Compatibility risks: no reader signatures or response formats changed; no `finder.py` dependency changes.
+- Blockers/permissions: no pending permission requests. Prior local commits are `1382948` and `ebbe0b7` on `samvesh`; no push or merge.
+- Exact next steps: (1) commit the verified account-cache regression coverage, (2) audit header/aside cleanup, (3) review table irregularity and slicing gaps, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
