@@ -514,6 +514,11 @@ def _rank(rows, query, role, freshness):
     terms = reader._terms(query)
     case = re.search(r"\b([\w'-]+)\s+v(?:s)?\.\s+([\w'-]+)", query, re.I)
     parties = {name.casefold() for name in case.groups()} if case else set()
+    citation = re.search(r"\b(\d{1,3})\s+U\.\s*S\.\s*(\d{1,4})\b", query, re.I) if case else None
+    if citation:
+        volume, page = map(int, citation.groups())
+        report = f"usrep{volume:03d}{page:03d}"
+        metadata = f"/metadata/granule/USREPORTS-{volume}/USREPORTS-{volume}-{page}/mods.xml"
     factual = bool(
         terms
         & {
@@ -560,6 +565,11 @@ def _rank(rows, query, role, freshness):
             _, host, _ = reader._origin(url)
         except (ValueError, httpx.InvalidURL):
             continue
+        # A MODS record describes the opinion but contains no opinion text.
+        if citation and host == "www.govinfo.gov" and urlsplit(url).path == metadata and volume <= 542:
+            url = (f"https://tile.loc.gov/storage-services/service/ll/usrep/"
+                   f"usrep{volume:03d}/{report}/{report}.pdf")
+            host = "tile.loc.gov"
         title = reader._clean(title)[:240]
         if len(url) > 2048 or reader._unsafe(title, bool(reader._REVIEW.search(url)), set()):
             continue
@@ -571,9 +581,11 @@ def _rank(rows, query, role, freshness):
         matches = len(terms & words)
         if pricing and words & {"pricing", "price", "billing", "cost", "prices"}:
             words.update({"paid", "plan"})
-        if len(intent_terms) > 1 and not core & words:
+        exact_report = bool(citation and host == "tile.loc.gov"
+                            and urlsplit(url).path.split("/")[-1].lower() == report + ".pdf")
+        if len(intent_terms) > 1 and not core & words and not exact_report:
             continue
-        if minimum_matches and len(intent_terms & words) < minimum_matches:
+        if minimum_matches and len(intent_terms & words) < minimum_matches and not exact_report:
             continue
         candidate_versions = {
             tuple(map(int, value.split("."))) for value in _NUMBERED_VERSION.findall(main + " " + snippet)
@@ -630,7 +642,8 @@ def _rank(rows, query, role, freshness):
             score -= 6
         legal_source = any(
             host == domain or host.endswith("." + domain)
-            for domain in ("supremecourt.gov", "law.cornell.edu", "tile.loc.gov")
+            for domain in ("supremecourt.gov", "law.cornell.edu", "tile.loc.gov",
+                           "uscourts.gov", "courtlistener.com", "justia.com")
         )
         if case and legal_source and parties <= words:
             score += 14
@@ -652,11 +665,11 @@ def _rank(rows, query, role, freshness):
             score -= 4
         if "paralympic" in url.lower() and "paralympic" not in str(query).lower():
             score -= 15
-        if case and host.endswith(("courtlistener.com", "justia.com")):
-            score -= 15
         if language_noise:
             score -= 6
         reasons = [f"{matches} query terms matched"]
+        if exact_report:
+            reasons.append("exact U.S. Reports citation")
         if role_hits:
             reasons.append("role: " + ", ".join(role_hits[:3]))
         if primary:
@@ -729,7 +742,9 @@ def _rank(rows, query, role, freshness):
             score -= 20
         if host.endswith("fortune.com"):
             score -= 12
-        priority = not blocked, case_match, role_match, authoritative, score, version, -index
+        court_pdf = (case_match and host.endswith(".uscourts.gov")
+                     and "/opndir/" in lower and lower.endswith(".pdf"))
+        priority = not blocked, exact_report or court_pdf, case_match, role_match, authoritative, score, version, -index
         if url not in ranked or priority > ranked[url][0]:
             ranked[url] = priority, result
     output = {"results": []}
