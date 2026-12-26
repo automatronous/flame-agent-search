@@ -703,6 +703,11 @@ def _rank_slices(slices, query):
         words = _tokens(item["content"])
         value += 0.9 * min(8, len(bigrams & set(zip(words, words[1:]))))
         low = item["content"].casefold()
+        if "version" in terms and counts and re.search(r"\b\d+\.\d+\b", low):
+            if re.search(r"\b(?:requires?|available since|introduced in|starting with)\b", low):
+                value += 4
+            if "compatibility" in item["title"].casefold():
+                value += 4
         if legal and any(w in low for w in ("we hold", "holding", "held that", "syllabus", "opinion of the court")):
             value += 4.0
         if spec and re.search(r"\b(?:must|should|may|default|section\s+\d+)\b", low):
