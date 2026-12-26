@@ -585,7 +585,21 @@ def _rank(rows, query, role, freshness):
         authoritative = trust >= 0.85 and bool(core & words) and not language_noise
         case_match = bool(case and legal_source and parties <= words and not noise)
         role_match = bool(role_focus and not noise and not language_noise and (core & words or not matches))
-        priority = case_match, role_match, authoritative, score, version, -index
+        lower, asked = url.lower(), str(query).lower()
+        blocked = (lower.endswith(".xlsx") or "law.justia.com/cases/federal" in lower or any(
+            host == d or host.endswith("." + d) for d in
+            ("supreme.justia.com", "britannica.com", "facebook.com", "study.com", "biography.com")))
+        if ("10-k" in asked or "annual report" in asked) and ("10-q" in title.lower() or "10q" in lower):
+            score -= 12
+        if "annual report" in asked and lower.endswith("_d2.htm"):
+            score += 6
+        if "medal table" in asked and "medal_table" in lower and "talk:" not in lower:
+            score += 12
+        if "talk:" in lower or (".wikipedia.org" in host and host.split(".")[0] != "en"):
+            score -= 20
+        if host.endswith("fortune.com"):
+            score -= 12
+        priority = not blocked, case_match, role_match, authoritative, score, version, -index
         if url not in ranked or priority > ranked[url][0]:
             ranked[url] = priority, result
     output = {"results": []}

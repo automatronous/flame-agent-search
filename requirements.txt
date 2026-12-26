@@ -6,3 +6,5 @@ beautifulsoup4
 lxml
 ddgs>=9.16.1
 # Optional JS rendering: pip install playwright && playwright install chromium
+
+pypdf

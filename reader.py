@@ -192,7 +192,7 @@ def _table(tag, title, review, warnings):
     group = header.copy()
     size = sum(len(line) + 1 for line in group)
     for line in markdown[len(header):]:
-        if len(group) > len(header) and size + len(line) > 2200:
+        if len(group) > len(header) and size + len(line) > 3600:
             yield title, "\n".join(group)
             group = header.copy()
             size = sum(len(h) + 1 for h in header)
@@ -232,6 +232,24 @@ def _chart(node, title, review, warnings):
             if label and (not labels or labels[-1] != label):
                 labels.append(label)
     return (labels[0] if labels else title), "\n".join(labels)
+
+
+def _pdf_html(raw):
+    """PDF text as headed paragraphs, so the usual filtering and slicing apply."""
+    try:
+        from io import BytesIO
+        from html import escape
+        from pypdf import PdfReader
+        parts, started = [], monotonic()
+        for number, page in enumerate(PdfReader(BytesIO(raw)).pages, 1):
+            text = _clean(page.extract_text() or "")
+            if text:
+                parts.append(f"<h2>Page {number}</h2><p>{escape(text)}</p>")
+            if number >= 80 or monotonic() - started > 6:
+                break
+        return "".join(parts)
+    except Exception:
+        return ""
 
 
 def _parse(html, content_type=""):
@@ -344,6 +362,9 @@ def _parse(html, content_type=""):
                   or re.search(r"\d", item["content"])}
         slices = {f"s{index}": {**item, "slice_id": f"s{index}"}
                   for index, item in enumerate(slices.values(), 1)}
+    if any(note.startswith("Quarantined") for note in warnings):
+        kept = [item for item in slices.values() if not _REVIEW.search(item["title"])]
+        slices = {f"s{i}": {**item, "slice_id": f"s{i}"} for i, item in enumerate(kept, 1)}
     return slices, sorted(warnings)
 
 
@@ -461,6 +482,10 @@ def _page(url, account=None):
     response = _fetch(url, account)
     html = response.text
     raw = response.content
+    if raw[:5] == b"%PDF-":
+        html = _pdf_html(raw)
+    elif raw[:4] == b"PK\x03\x04":
+        html = ""
     slices, warnings = _parse(html, response.headers.get("content-type", ""))
     visible = " ".join(s["content"] for s in slices.values())
     shell = re.search(r"""id\s*=\s*['"]?(?:root|app|__next|__nuxt)\b|hydrateRoot|__NEXT_DATA__|data-reactroot""",
@@ -573,6 +598,8 @@ def _rank_slices(slices, query):
                 value += 6
             if statement and "balance sheet" in low:
                 value += 3
+            if statement and "cash and cash equivalents" in low and re.search(r"total (?:current )?assets", low):
+                value += 15
         if recent and counts:
             years = [int(y) for y in re.findall(r"\b20[0-3]\d\b", item["content"])]
             if years:
@@ -641,7 +668,9 @@ def inspect_url(url: str, query: str, account=None) -> dict:
     terms = set(_tokens(query))
     for item in ranked[:6]:
         entry = {k: v for k, v in item.items() if k != "content"}
-        if terms and len(_clean(item["content"])) > 120:
+        if len(_clean(item["content"])) <= 220:
+            entry["preview"] = _clean(item["content"])
+        elif terms:
             parts = item["content"].split("\n")
             if item["kind"] != "table":
                 parts = [s for p in parts for s in re.split(r"(?<=[.!?])\s+", p)]
