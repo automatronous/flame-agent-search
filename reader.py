@@ -8,7 +8,7 @@ from collections import OrderedDict
 from hashlib import sha256
 from threading import Lock
 from time import monotonic
-from urllib.parse import urljoin
+from urllib.parse import urldefrag, urljoin
 
 import httpx
 from bs4 import BeautifulSoup, Comment, Doctype, NavigableString, Tag
@@ -62,7 +62,8 @@ def _sanitize(soup, warnings):
         comment.extract()
 
     # Handle simple embedded stylesheet rules before discarding the styles.
-    excluded = list(soup.select("script, style, template, noscript, [hidden], [aria-hidden=true i]"))
+    excluded = list(soup.select(
+        "script, style, template, noscript, nav, header, footer, aside, [hidden], [aria-hidden=true i]"))
     excluded.extend(tag for tag in soup.select("[style]") if _hidden(tag["style"]))
     for style in soup.find_all("style"):
         for selector, css in re.findall(r"([^{}]+)\{([^{}]*)\}", style.get_text()):
@@ -210,6 +211,12 @@ def _parse(html):
                 stack.extend(reversed(node.contents))
     flush_line()
     add("section", title, "\n".join(lines))
+    if any(item["kind"] == "section" and len(item["content"].strip()) >= 40
+           for item in slices.values()):
+        slices = {sid: item for sid, item in slices.items()
+                  if item["kind"] != "section" or len(item["content"].strip()) >= 40}
+        slices = {f"s{index}": {**item, "slice_id": f"s{index}"}
+                  for index, item in enumerate(slices.values(), 1)}
     return slices, sorted(warnings)
 
 
@@ -287,8 +294,7 @@ def _render(url, account, seconds):
                 return route.continue_()
 
             page.route("**/*", route_request)
-            page.goto(url, wait_until="domcontentloaded")
-            page.wait_for_timeout(800)
+            page.goto(url, wait_until="networkidle", timeout=max(1000, int(seconds * 1000) - 500))
             return page.content()
         finally:
             browser.close()
@@ -299,6 +305,7 @@ _cache_lock = Lock()
 
 
 def _page(url, account=None):
+    url = urldefrag(url)[0]
     key = (url, bool(account))
     identity = sha256(json.dumps(account, sort_keys=True).encode()).digest()
     start = monotonic()
@@ -315,7 +322,8 @@ def _page(url, account=None):
     visible = " ".join(s["content"] for s in slices.values())
     shell = re.search(r"""id\s*=\s*['"]?(?:root|app|__next|__nuxt)\b|hydrateRoot|__NEXT_DATA__|data-reactroot""",
                       html, re.I)
-    dynamic = (shell and len(visible) < 250) or (len(visible) < 40 and "<script" in html.lower())
+    loading = bool(re.search(r"\b(?:loading|please wait|initializing)\.{0,3}\b", visible, re.I))
+    dynamic = ((shell or loading) and len(visible) < 250) or (len(visible) < 40 and "<script" in html.lower())
     if dynamic and monotonic() - start < 10:
         try:
             final = str(response.url)
@@ -368,7 +376,7 @@ def inspect_url(url: str, query: str, account=None) -> dict:
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         return {"outline": [], "warnings": [_failure(exc)]}
     terms = _terms(query)
-    numeric = bool(terms & set("assets inventories inventory price prices pricing cost rates dates date revenue total amount balance numbers figures fees schedule how many".split())
+    numeric = bool(terms & set("assets inventories inventory goodwill balance sheet price prices pricing cost rates dates date revenue total amount balance numbers figures fees schedule population medals goals monthly release".split())
                    or any(t.isdigit() for t in terms))
 
     def score(item):

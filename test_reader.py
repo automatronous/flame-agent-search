@@ -57,7 +57,7 @@ class ReaderTest(unittest.TestCase):
         outline = reader.inspect_url(URL, "safety")["outline"]
         self.assertEqual(outline[0]["slice_id"], "s1")
         self.assertIn(table, outline)
-        self.assertEqual(len(set(item["slice_id"] for item in outline)), 5)
+        self.assertEqual(len(set(item["slice_id"] for item in outline)), 2)
         self.get.assert_called_once()
         self.assertTrue(self.get.call_args.kwargs["follow_redirects"])
         self.assertEqual(self.get.call_args.kwargs["timeout"], 10)
@@ -70,9 +70,14 @@ class ReaderTest(unittest.TestCase):
         data = reader.inspect_url(URL, "")
         self.assertEqual(data["warnings"], opened["warnings"])
         self.assertNotIn("fake", str(data))
-        self.assertEqual(reader.open_slice(URL, "s2")["content"], "Schedule\nWeekdays only")
-        self.assertEqual(reader.open_slice(URL, "s4")["content"], "After table")
+        self.assertEqual(reader.open_slice(URL, "s2")["content"],
+                         "| Route | Fare |\n| --- | --- |\n| Harbor \\| Pier | $5 |")
+        self.assertIn("Unknown slice ID", str(reader.open_slice(URL, "s4")["warnings"]))
         self.assertEqual(reader.open_slice(URL, "missing")["content"], "")
+
+    def test_short_only_content_is_preserved(self):
+        slices, _ = reader._parse("<p>Short but only content.</p>")
+        self.assertEqual(list(slices.values())[0]["content"], "Short but only content.")
 
     def test_byte_limits(self):
         self.page("<table><tr><td>" + "🎉" * 80000 + "</td></tr></table>" + "<h2>Item</h2>text" * 1000)

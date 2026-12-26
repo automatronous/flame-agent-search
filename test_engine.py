@@ -35,13 +35,27 @@ class EngineTests(unittest.TestCase):
         results = [{"href": "https://old.example/2020", "title": "Rates"},
                    {"href": "https://affiliate.example/", "title": "Top 10 rates " + today},
                    {"href": "https://www.sec.gov/rates", "title": "Rates", "body": today}]
-        with patch("finder.DDGS") as ddgs:
+        with patch("finder.DDGS") as ddgs, patch("finder._DDGS_NEW", True):
             ddgs.return_value.text.return_value = results
             rows = finder.find_results("latest rates", freshness={"max_age_days": 10})["results"]
         self.assertEqual(rows[0]["url"], results[2]["href"])
         self.assertEqual(rows[0]["date"], today)
         self.assertEqual(rows[-1]["date"], "2020-01-01")
         self.assertGreater(rows[0]["trust"], rows[1]["trust"])
+
+    def test_ddgs_region_and_trust_tiers(self):
+        with patch("finder.DDGS") as ddgs, patch("finder._DDGS_NEW", True):
+            ddgs.return_value.text.return_value = [{"href": "https://docs.example/", "title": "Docs"}]
+            self.assertEqual(len(finder._web("example docs")), 1)
+        self.assertEqual(ddgs.return_value.text.call_args.kwargs["region"], "us-en")
+        rows = finder._rank([
+            ("https://sec.gov/report", "Filing", ""),
+            ("https://dev.to/post", "Engineering post", ""),
+            ("https://docs.example/ja/manual", "Manual", ""),
+        ], "report", None, None)["results"]
+        by_host = {row["url"].split("/")[2]: row["trust"] for row in rows}
+        self.assertGreater(by_host["sec.gov"], by_host["dev.to"])
+        self.assertLess(by_host["docs.example"], by_host["sec.gov"])
 
     def test_credentials_and_redirects(self):
         url = "https://example.org/"
@@ -97,3 +111,18 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(response["results"][0]["title"], "Manual v1.19")
         self.assertEqual(len(response["results"]), 10)
         self.assertLess(reader._size(response), 65536)
+
+    def test_requested_version_and_rss_date(self):
+        stamp = date.today().strftime("%a, %d %b %Y %H:%M:%S GMT")
+        rows = [
+            ("https://docs.example/", "Python 3.15 documentation", stamp),
+            ("https://docs.example/", "Python 3.14 documentation", stamp),
+        ]
+        response = finder._rank(rows, "Python 3.14 documentation", "engineering", None)
+        self.assertEqual(response["results"][0]["title"], "Python 3.14 documentation")
+        self.assertEqual(response["results"][0]["date"], date.today().isoformat())
+
+    def test_filters_weak_query_matches(self):
+        rows = [("https://python.org/", "Python documentation", "General Python home page")]
+        response = finder._rank(rows, "Python requests timeout documentation", "engineering", None)
+        self.assertEqual(response["results"], [])
