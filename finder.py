@@ -30,11 +30,11 @@ if not log.hasHandlers():
 
 _ROLES = {
     "finance financial accounting": "price pricing billing cost fees revenue assets earnings annual financial investor 10k sec",
-    "engineering engineer developer": "docs documentation developer api architecture limits reference sdk implementation engineering",
-    "security infosec": "security isolation compliance cve advisory vulnerability encryption authentication",
+    "engineering engineer developer": "api architecture limits quotas reference sdk implementation engineering cpu memory runtime",
+    "security infosec": "security isolation compliance cve advisory vulnerability encryption authentication sandbox vulnerabilities",
     "disaster relief emergency": "emergency disaster relief shelters shelter evacuation aid alerts gov",
-    "festival events": "festival lineup schedule tickets venue program events",
-    "community cooking": "community kitchen cooking recipes ingredients volunteers meals pantry",
+    "festival events": "festival lineup schedule tickets venue program events catering festivals outdoor vendor concessions",
+    "community cooking": "community cooking recipes ingredients volunteers meals pantry classes course education",
     "official government": "official gov agency authority public administration",
     "sales": "pricing customers case benefits plans enterprise",
 }
@@ -46,7 +46,7 @@ _PRIMARY = re.compile(r"\b(?:official|documentation|docs|court opinion|original 
 _RECENT_TERMS = {"latest", "newest", "recent", "current", "updated", "version", "release"}
 _GENERIC_QUERY_TERMS = {"docs", "documentation", "guide", "tutorial", "official", "latest",
                         "newest", "recent", "current", "updated", "version", "release", "python"}
-_PRIMARY_DOMAINS = ("wikipedia.org", "sec.gov", "courtlistener.com", "law.cornell.edu", "supreme.justia.com",
+_PRIMARY_DOMAINS = ("wikipedia.org", "sec.gov", "courtlistener.com", "law.cornell.edu", "justia.com", "supremecourt.gov",
                     "aclanthology.org", "djangoproject.com", "go.dev", "ruby-lang.org", "sqlite.org",
                     "developers.cloudflare.com", "requests.readthedocs.io", "docs.python.org",
                     "docs.python-requests.org")
@@ -93,7 +93,7 @@ def _extract(response):
                                    "last_updated", "updated_at", "dateModified") if row.get(key)), ""),
                                row.get("version") or row.get("edition") or "") if value))
         return
-    soup = BeautifulSoup(text, "html.parser")
+    soup = reader._document(text, response.headers.get("content-type", ""))
     reader._sanitize(soup, set())
     for link in soup.select("a[href]"):
         href = link["href"].strip()
@@ -252,15 +252,14 @@ def _hits(items):
 def _ddgs(query, deadline):
     global _next_ddgs
     for attempt in range(2):
-        # Bound queueing separately from the provider timeout. A saturated
-        # worker can still use HTML, sitemaps and Wikipedia before /find expires.
-        wait = min(2.5, deadline - monotonic())
+        # Skip a busy fallback instead of queuing behind other searches.
+        wait = min(0.1, deadline - monotonic())
         if wait <= 0 or not _ddgs_lock.acquire(timeout=wait):
             raise TimeoutError("DDGS queue full; using fallback")
         try:
             delay = _next_ddgs - monotonic()
             if delay > 0:
-                sleep(delay)
+                sleep(min(delay, max(0, deadline - monotonic())))
             remaining = deadline - monotonic()
             if remaining < 0.3:
                 raise TimeoutError("DDGS search budget exhausted")
@@ -274,11 +273,14 @@ def _ddgs(query, deadline):
         finally:
             _ddgs_lock.release()
         # Backoff never holds either mutex.
-        sleep(uniform(0.5, 1.2))
+        backoff = uniform(0.5, 1.2)
+        if monotonic() + backoff + 0.3 >= deadline:
+            return []
+        sleep(backoff)
 
 
 def _web(query, deadline=None):
-    deadline = deadline or monotonic() + 7.5
+    deadline = min(deadline or float("inf"), monotonic() + 3.0)
     return _cached("ddgs", query, lambda: _ddgs(query, deadline), deadline)
 
 
@@ -324,7 +326,7 @@ def _paid(provider, key, query, timeout):
 
 
 def _bing(query):
-    """Fetch Bing's RSS search results as a dependency-light fallback."""
+    """Fetch Bing RSS results for the first free search attempt."""
     target = str(httpx.URL("https://www.bing.com/search").copy_set_param("q", query)
                  .copy_set_param("format", "rss"))
     response = reader._fetch(target, timeout=1.4)
@@ -409,25 +411,34 @@ def _discover(query, role, freshness=None):
             if enough():
                 return rows
 
-    merge(_web(query, min(deadline - 4, monotonic() + 7.5)))
+    merge(_cached("bing", query, lambda: _bing(query), deadline))
     if not enough() and monotonic() < deadline:
-        merge(_cached("ddg_html", query, lambda: _ddg_html(query, timeout()), deadline))
-    if not any(item["trust"] >= 0.85 for item in results) and monotonic() < deadline:
-        merge(_cached("sitemap", query, lambda: _official_links(query), deadline))
+        merge(_web(query, deadline))
     if not enough() and monotonic() < deadline:
         merge(_cached("wikipedia", query, lambda: _wikipedia(query, timeout()), deadline))
-    if not results and deadline - monotonic() >= 1.5:
-        merge(_cached("bing", query, lambda: _bing(query), deadline))
+    if not enough() and monotonic() < deadline:
+        merge(_cached("sitemap", query, lambda: _official_links(query), deadline))
+    # HTML often returns a challenge. Never delay an already usable result.
+    if not results and monotonic() < deadline:
+        merge(_cached("ddg_html", query, lambda: _ddg_html(query, timeout()), deadline))
     return rows
 
 
 def _rank(rows, query, role, freshness):
     today = date.today()
     terms = reader._terms(query)
+    case = re.search(r"\b([\w'-]+)\s+v(?:s)?\.\s+([\w'-]+)", query, re.I)
+    parties = {name.casefold() for name in case.groups()} if case else set()
+    factual = bool(terms & {"when", "where", "who", "birth", "born", "history", "historical",
+                            "founded", "dedication", "year", "years", "named", "invented", "opened"})
     intent_terms = terms - _GENERIC_QUERY_TERMS
     pricing = bool(terms & {"paid", "pricing", "price", "cost", "billing"})
     core = intent_terms - {"paid", "plan", "plans", "price", "pricing", "cost", "billing"} or intent_terms
     minimum_matches = max(1, (len(intent_terms) + 1) // 2) if len(intent_terms) > 1 else 0
+    if case:
+        minimum_matches = min(minimum_matches, 2)
+    elif factual:
+        minimum_matches = min(minimum_matches, 3)
     requested_versions = {tuple(map(int, value.split(".")))
                           for value in _NUMBERED_VERSION.findall(query)}
     role_terms = set()
@@ -482,19 +493,28 @@ def _rank(rows, query, role, freshness):
         language_noise = (all(ord(c) < 128 for c in query) and
                           (bool(_NON_ENGLISH.search(unquote(url))) or
                            any(host == d or host.endswith("." + d) for d in _NON_ENGLISH_DOMAINS)))
+        prominent = reader._terms(main.replace("10-K", "10k"))
         role_hits = sorted(role_terms & words)
-        score = (matches + len(terms & reader._terms(main)) + trust * 6
-                 + min(3, len(role_hits)) * 2)
+        role_focus = role_terms & prominent
+        score = (matches + len(terms & prominent) + trust * 6
+                 + min(3, len(role_hits)) * 2 + min(2, len(role_focus)) * 4)
+        legal_source = any(host == domain or host.endswith("." + domain) for domain in
+                           ("supremecourt.gov", "law.cornell.edu", "courtlistener.com", "justia.com"))
+        if case and legal_source and parties <= words:
+            score += 12
+        if factual and (primary or primary_source) and not noise:
+            score += 4
         if noise and core and not core & words and len(terms) > 1:
             continue
         if core and not core & words:
             score -= 12
-        if pricing and reader._terms(main) & {"pricing", "price", "cost", "billing", "prices"}:
+        favor_price = pricing and (not role_terms or "pricing" in role_terms)
+        if favor_price and prominent & {"pricing", "price", "cost", "billing", "prices"}:
             score += 3
         segments = urlsplit(url).path.lower().strip("/").split("/")
         if segments[0] in core:
             score += 3
-        if pricing and segments[-1] in {"pricing", "prices", "billing"}:
+        if favor_price and segments[-1] in {"pricing", "prices", "billing"}:
             score += 2
         if noise:
             score -= 4
@@ -552,7 +572,9 @@ def _rank(rows, query, role, freshness):
         # For explicit matches, surface a primary source ahead of forum posts
         # even if a post repeats every query word and several role keywords.
         authoritative = trust >= 0.85 and bool(core & words) and not language_noise
-        priority = authoritative, score, version, -index
+        case_match = bool(case and legal_source and parties <= words and not noise)
+        role_match = bool(role_focus and not noise and not language_noise and (core & words or not matches))
+        priority = case_match, role_match, authoritative, score, version, -index
         if url not in ranked or priority > ranked[url][0]:
             ranked[url] = priority, result
     output = {"results": []}

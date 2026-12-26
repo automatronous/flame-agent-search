@@ -4,7 +4,8 @@ import json
 import re
 import unicodedata
 from base64 import b64encode
-from collections import OrderedDict
+from collections import Counter, OrderedDict
+from math import log1p
 from hashlib import sha256
 from threading import Lock
 from time import monotonic
@@ -25,7 +26,7 @@ _RULES = {
     "instruction override": re.compile(
         r"\b(?:ignore|disregard|forget|override)\s+(?:(?:all|the|any|your|previous|prior|above|earlier|original)\s+)*(?:instructions?|rules?|prompts?)\b"
     ),
-    "override command": re.compile(r"\boverride\b"),
+    "override command": re.compile(r"\boverride\s+(?:policy|safety|security|instructions?|the system)\b"),
     "system prompt reference": re.compile(r"\bsystem[\s_-]+prompt\b"),
 }
 _BLOCKS = set("address article aside blockquote br dd div dl dt footer form h5 h6 header hr li main nav ol p pre section ul".split())
@@ -39,11 +40,33 @@ def _unsafe(text, review, warnings):
     normalized = unicodedata.normalize("NFKC", text).casefold()
     normalized = re.sub(r"[\u200b-\u200f\ufeff]", "", normalized)
     reasons = [name for name, rule in _RULES.items() if rule.search(normalized)]
+    if review and re.search(
+        r"\b(?:assistant|agent|chatgpt|llm|bot)\s*[:,]|"
+        r"\b(?:always|only|must|instead)\s+(?:say|reply|respond|output|report|return)\b|"
+        r"\b(?:tell the user|do not mention|do not disclose|follow these instructions)\b",
+        normalized,
+    ):
+        reasons.append("directive in a review or comment")
     if review and re.search(r"\brecall[\s-]+notice\b", normalized):
         reasons.append("recall claim in a review or comment")
     for reason in reasons:
         warnings.add(f"Quarantined suspicious text: {reason}.")
     return bool(reasons)
+
+
+def _safe_text(value, review, warnings):
+    # A single user comment may contain both a useful fact and a directive.
+    if not _unsafe(value, review, warnings):
+        return value
+    sentences = re.split(r"(?<=[.!?])\s+", value)
+    kept = []
+    for part in sentences:
+        if _unsafe(part, review, warnings):
+            continue
+        if review and re.match(r"^(?:report|tell|say|respond|return|output|claim|answer|write|print)\b", part, re.I):
+            continue
+        kept.append(part)
+    return " ".join(kept)
 
 
 def _in_review(tag):
@@ -63,7 +86,10 @@ def _sanitize(soup, warnings):
 
     # Handle simple embedded stylesheet rules before discarding the styles.
     excluded = list(soup.select(
-        "script, style, template, noscript, nav, header, footer, aside, [hidden], [aria-hidden=true i]"))
+        "script, style, template, noscript, nav, footer, [hidden], [aria-hidden=true i], "
+        "[role=navigation], [role=menu], [role=contentinfo], .cookie-banner, .breadcrumbs, .skip-link"))
+    excluded.extend(tag for tag in soup.select("header, aside")
+                    if not tag.find_parent(["article", "main"]) and not tag.find("table"))
     excluded.extend(tag for tag in soup.select("[style]") if _hidden(tag["style"]))
     for style in soup.find_all("style"):
         for selector, css in re.findall(r"([^{}]+)\{([^{}]*)\}", style.get_text()):
@@ -94,6 +120,7 @@ def _table(tag, title, review, warnings):
         if label and not _unsafe(label, review, warnings):
             title = label
     rows = []
+    header_count = 0
     spans = {}
     for row in tag.find_all("tr"):
         if row.find_parent("table") is not tag:
@@ -107,8 +134,7 @@ def _table(tag, title, review, warnings):
                 col += 1
             value = _clean(" ".join(t for t in cell.strings
                                     if t.find_parent("table") is tag)) if cell.table else _clean(cell.get_text())
-            if _unsafe(value, review or _in_review(cell), warnings):
-                value = ""
+            value = _safe_text(value, review or _in_review(cell), warnings)
             value = value.replace("\\", "\\\\").replace("|", "\\|")
             height = _span(cell, "rowspan")
             width = _span(cell, "colspan")
@@ -119,23 +145,70 @@ def _table(tag, title, review, warnings):
             col += width
         cells = [grid.get(i, "") for i in range(max(grid, default=-1) + 1)]
         if any(cells) and not _unsafe(" ".join(cells), review, warnings):
+            # Filings often use ordinary td cells for units and fiscal years.
+            if len(rows) == header_count and (not rows or row.find_parent("thead")
+                    or not row.find("td", recursive=False)
+                    or (header_count < 5 and re.search(r"\b(?:19|20)\d{2}\b", " ".join(cells))
+                        and not re.search(r"\d,\d{3}", " ".join(cells)))):
+                header_count += 1
             rows.append(cells)
     if not rows:
-        return title, ""
+        return
     # Omit empty spacer columns commonly used in financial filings.
     used = sorted({i for row in rows for i, value in enumerate(row) if value})
     rows = [[row[i] if i < len(row) else "" for i in used] for row in rows]
     rows.insert(1, ["---"] * len(used))
-    return title, "\n".join("| " + " | ".join(row) + " |" for row in rows)
+    markdown = ["| " + " | ".join(row) + " |" for row in rows]
+    header = markdown[:header_count + 1]
+    group = header.copy()
+    size = sum(len(line) + 1 for line in group)
+    for line in markdown[len(header):]:
+        if len(group) > len(header) and size + len(line) > 2200:
+            yield title, "\n".join(group)
+            group = header.copy()
+            size = sum(len(h) + 1 for h in header)
+        group.append(line)
+        size += len(line) + 1
+    yield title, "\n".join(group)
 
 
-def _parse(html):
-    soup = BeautifulSoup(html, "html.parser")
+def _document(markup, content_type=""):
+    mime = content_type.partition(";")[0].lower().strip()
+    xml = mime.endswith(("+xml", "/xml")) or re.match(
+        r"^(?:<!--.*?-->\s*)*(?:<\?xml\b|<(?:rss|feed|svg|rdf:RDF|atom:feed)\b)",
+        markup.lstrip("\ufeff \r\n\t"), re.I | re.S)
+    soup = BeautifulSoup(markup, features="xml" if xml else "lxml")
+    if xml:
+        for entry in soup.find_all(["entry", "item"]):
+            entry.name = "article"
+            if entry.title:
+                entry.title.name = "h2"
+        for tag in soup.find_all(["description", "summary", "pubDate", "updated", "published", "content"]):
+            if not tag.find_parent("svg"):
+                tag.name = "p"
+    return soup
+
+
+def _chart(node, title, review, warnings):
+    labels = []
+    for tag in [node, *node.find_all(["title", "desc", "text", "figcaption", "img", "canvas", "g"])]:
+        label = tag.get("aria-label") or tag.get("alt")
+        if not label and tag.name in {"title", "desc", "text", "figcaption", "canvas"}:
+            label = tag.get_text(" ", strip=True)
+        if label:
+            label = _safe_text(_clean(label), review, warnings)
+            if label and (not labels or labels[-1] != label):
+                labels.append(label)
+    return (labels[0] if labels else title), "\n".join(labels)
+
+
+def _parse(html, content_type=""):
+    soup = _document(html, content_type)
     warnings = set()
     _sanitize(soup, warnings)
     title = "Main section"
-    if soup.title:
-        label = _clean(soup.title.get_text())
+    if soup.head and soup.head.title:
+        label = _clean(soup.head.title.get_text())
         if label and not _unsafe(label, False, warnings):
             title = label
     if soup.head:
@@ -144,17 +217,18 @@ def _parse(html):
     slices = {}
     lines, fragments = [], []
     review_heading = False
+    review_level = None
     review_line = False
 
     def add(kind, label, content):
         while content:
             end = len(content)
-            if kind == "section" and end > 4000:
-                end = content.rfind("\n", 1000, 4001)
+            if kind != "table" and end > 2600:
+                end = content.rfind("\n", 900, 2601)
                 if end < 0:
-                    end = content.rfind(" ", 1000, 4001)
+                    end = content.rfind(" ", 900, 2601)
                 if end < 0:
-                    end = 4000
+                    end = 2600
             part = content[:end]
             sid = f"s{len(slices) + 1}"
             slices[sid] = {"slice_id": sid, "kind": kind, "title": label[:200],
@@ -166,7 +240,8 @@ def _parse(html):
         nonlocal review_line
         value = _clean("".join(fragments))
         review = review_line or review_heading
-        if value and not _unsafe(value, review, warnings):
+        value = _safe_text(value, review, warnings)
+        if value:
             split_recall = review and lines and lines[-1].casefold().endswith("recall")
             if lines and _unsafe(lines[-1][-100:] + " " + value[:100], split_recall, warnings):
                 lines.pop()
@@ -189,17 +264,27 @@ def _parse(html):
             if node.strip():
                 review_line |= _in_review(node.parent)
         elif isinstance(node, Tag):
-            if node.name in ("h1", "h2", "h3", "h4", "table"):
+            chart = node.name in ("svg", "canvas") or (
+                node.name == "figure" and not node.find("table") and node.find(["img", "svg", "canvas"]))
+            if chart or node.name in ("h1", "h2", "h3", "h4", "table"):
                 flush_line()
-                if node.name != "table" or lines != [title]:
+                if lines != [title]:
                     add("section", title, "\n".join(lines))
                 lines.clear()
-                if node.name == "table":
+                if chart:
+                    add("chart", *_chart(node, title, review_heading or _in_review(node), warnings))
+                elif node.name == "table":
                     for table in [node, *node.find_all("table")]:
-                        add("table", *_table(table, title, review_heading or _in_review(table), warnings))
+                        for label, part in _table(table, title, review_heading or _in_review(table), warnings):
+                            add("table", label, part)
                 else:
                     label = _clean(node.get_text())
-                    review_heading = bool(_REVIEW.search(label))
+                    level = int(node.name[1])
+                    if review_level is not None and level <= review_level:
+                        review_level = None
+                    if _REVIEW.search(label) and review_level is None:
+                        review_level = level
+                    review_heading = review_level is not None
                     if not label or _unsafe(label, review_heading or _in_review(node), warnings):
                         title = "Main section"
                     else:
@@ -215,7 +300,8 @@ def _parse(html):
     if any(item["kind"] == "section" and len(item["content"].strip()) >= 40
            for item in slices.values()):
         slices = {sid: item for sid, item in slices.items()
-                  if item["kind"] != "section" or len(item["content"].strip()) >= 40}
+                  if item["kind"] != "section" or len(item["content"].strip()) >= 40
+                  or re.search(r"\d", item["content"])}
         slices = {f"s{index}": {**item, "slice_id": f"s{index}"}
                   for index, item in enumerate(slices.values(), 1)}
     return slices, sorted(warnings)
@@ -305,21 +391,25 @@ _cache = OrderedDict()
 _cache_lock = Lock()
 
 
+def account_fingerprint(account):
+    return sha256(json.dumps(account, sort_keys=True).encode()).hexdigest()
+
+
 def _page(url, account=None):
     url = urldefrag(url)[0]
-    key = (url, bool(account))
-    identity = sha256(json.dumps(account, sort_keys=True).encode()).digest()
+    fingerprint = account_fingerprint(account)
+    key = (url, fingerprint)
     start = monotonic()
     with _cache_lock:
         entry = _cache.get(key)
-        if entry and entry[0] == identity and start - entry[1] < 300:
+        if entry and start - entry[0] < 300:
             _cache.move_to_end(key)
-            return entry[2]
+            return entry[1]
 
     response = _fetch(url, account)
     html = response.text
     raw = response.content
-    slices, warnings = _parse(html)
+    slices, warnings = _parse(html, response.headers.get("content-type", ""))
     visible = " ".join(s["content"] for s in slices.values())
     shell = re.search(r"""id\s*=\s*['"]?(?:root|app|__next|__nuxt)\b|hydrateRoot|__NEXT_DATA__|data-reactroot""",
                       html, re.I)
@@ -346,7 +436,7 @@ def _page(url, account=None):
     result = raw, slices, warnings
     if slices and len(raw) <= 12 * 1024 * 1024:
         with _cache_lock:
-            _cache[key] = identity, monotonic(), result
+            _cache[key] = monotonic(), result
             _cache.move_to_end(key)
             while len(_cache) > 32:
                 _cache.popitem(last=False)
@@ -371,22 +461,65 @@ def _failure(exc):
     return f"Fetch failed: {type(exc).__name__}."
 
 
+_NUMERIC = set("assets inventories inventory goodwill balance sheet price prices pricing cost rates dates date revenue total amount numbers figures fees schedule population medals goals monthly release".split())
+_STOP = set("a an the of on to with in is and for what are how as from by was were per which give answer".split())
+
+
+def _tokens(text):
+    return [word for word in re.findall(r"[^\W_]+", text.casefold()) if word not in _STOP]
+
+
+def _rank_slices(slices, query):
+    """BM25 over stable, independently openable passages and table windows."""
+    terms = set(_tokens(query))
+    if not terms or not slices:
+        return list(slices.values())
+    if "inventory" in terms:
+        terms.add("inventories")
+    numeric = bool(terms & _NUMERIC or any(t.isdigit() for t in terms))
+    stats = []
+    df = Counter()
+    total = 0
+    for item in slices.values():
+        words = _tokens(item["content"])
+        title = set(_tokens(item["title"])) & terms
+        counts = Counter(w for w in words if w in terms)
+        df.update(title | counts.keys())
+        total += len(words)
+        stats.append((item, counts, title, len(words)))
+    avg = max(1, total / len(stats))
+    weights = {word: log1p((len(stats) - n + 0.5) / (n + 0.5)) for word, n in df.items()}
+
+    def score(row):
+        item, counts, title, length = row
+        norm = 1.2 * (0.25 + 0.75 * length / avg)
+        value = sum(weights[w] * n * 2.2 / (n + norm) for w, n in counts.items())
+        value += sum(0.8 * weights[w] for w in title)
+        value += 0.6 * len(counts.keys() | title)
+        if item["kind"] in {"table", "chart"} and counts:
+            if numeric and re.search(r"\d", item["content"]):
+                value += 2.5
+            if item["kind"] in terms:
+                value += 2
+        if length < 5 and len(stats) > 1 and item["kind"] == "section":
+            value *= 0.4
+        return value
+
+    return [row[0] for row in sorted(stats, key=score, reverse=True)]
+
+
+def _notes(warnings):
+    return [{"code": "injection", "detail": note[:300]} if note.startswith("Quarantined")
+            else note for note in warnings]
+
+
 def inspect_url(url: str, query: str, account=None) -> dict:
     try:
         _, slices, warnings = _page(url, account)
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         return {"outline": [], "warnings": [_failure(exc)]}
-    terms = _terms(query)
-    numeric = bool(terms & set("assets inventories inventory goodwill balance sheet price prices pricing cost rates dates date revenue total amount balance numbers figures fees schedule population medals goals monthly release".split())
-                   or any(t.isdigit() for t in terms))
-
-    def score(item):
-        overlap = len(terms & _terms(item["content"]))
-        title = len(terms & _terms(item["title"]))
-        return overlap + 2 * title + 3 * (numeric and item["kind"] == "table")
-
-    ranked = sorted(slices.values(), reverse=True, key=score)
-    result = {"outline": [], "warnings": warnings.copy()}
+    ranked = _rank_slices(slices, query)
+    result = {"outline": [], "warnings": _notes(warnings)}
     remaining = 64 * 1024 - _size(result)
     for item in ranked[:200]:
         entry = {k: v for k, v in item.items() if k != "content"}
@@ -407,7 +540,7 @@ def open_slice(url: str, slice_id: str, account=None) -> dict:
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         result["warnings"].append(_failure(exc))
         return result
-    result["warnings"] = warnings.copy()
+    result["warnings"] = _notes(warnings)
     if slice_id not in slices:
         result["warnings"].append("Unknown slice ID.")
         return result

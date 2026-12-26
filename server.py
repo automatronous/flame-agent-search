@@ -40,11 +40,12 @@ class Request(Metadata):
     def credentials(self, url):
         if not self.account or not url:
             return None
-        if reader._origin(str(self.account.login_url)) != reader._origin(str(url)):
-            return None
-        if self.account.cookie:
-            return {"headers": {"Cookie": self.account.cookie}}
-        return None
+        # Preserve the full account boundary even when two sessions share a
+        # cookie. Only the HTTP headers below are forwarded to the origin.
+        context = {"account_id": reader.account_fingerprint(self.account.model_dump(mode="json"))}
+        if self.account.cookie and reader._origin(str(self.account.login_url)) == reader._origin(str(url)):
+            context["headers"] = {"Cookie": self.account.cookie}
+        return context
 
 
 class Freshness(Metadata):

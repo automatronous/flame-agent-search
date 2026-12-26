@@ -18,6 +18,7 @@ class ContractTests(unittest.TestCase):
         # Provider tests supply DDGS fixtures. Never contact live fallback
         # services or spend a developer's API quota during the unit suite.
         self.enterContext(patch.dict("os.environ", TAVILY_API_KEY="", EXA_API_KEY=""))
+        self.enterContext(patch("finder._bing", return_value=[]))
         self.enterContext(patch("finder._ddg_html", return_value=[]))
         self.enterContext(patch("finder._wikipedia", return_value=[]))
         reader._cache.clear()
