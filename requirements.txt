@@ -3,3 +3,5 @@ uvicorn
 pydantic
 httpx
 beautifulsoup4
+duckduckgo-search
+# Optional JS rendering: pip install playwright && playwright install chromium
