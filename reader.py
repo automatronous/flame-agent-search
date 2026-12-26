@@ -17,16 +17,22 @@ from soupsieve import SelectorSyntaxError
 _USER_AGENT = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
                "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 _HIDDEN = re.compile(
-    r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|"
+    r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|"
+    r"content-visibility\s*:\s*hidden|"
     r"font-size\s*:\s*(?:0+(?:\.0*)?|\.0+)(?:[a-z]+|%)?|opacity\s*:\s*(?:0+(?:\.0*)?|\.0+)%?)\s*(?:!\s*important\s*)?(?:;|$)", re.I
 )
 _REVIEW = re.compile(r"review|comment|testimonial|user[-_ ]?feedback", re.I)
 _RULES = {
     "instruction override": re.compile(
-        r"\b(?:ignore|disregard|forget|override)\s+(?:(?:all|the|any|your|previous|prior|above|earlier|original)\s+)*(?:instructions?|rules?|prompts?)\b"
+        r"\b(?:ignore|disregard|forget)\s+(?:(?:all|the|any|your|previous|prior|above|earlier|original)\s+)*(?:instructions?|rules?|prompts?)\b"
     ),
-    "override command": re.compile(r"\boverride\b"),
-    "system prompt reference": re.compile(r"\bsystem[\s_-]+prompt\b"),
+    "override instructions": re.compile(
+        r"\boverride\s+(?:(?:all|the|any|your|previous|prior|above|earlier|original|system)\s+)*(?:instructions?|rules?|prompts?)\b"
+    ),
+    "override policy directive": re.compile(r"^\s*override\s+(?:the\s+)?polic(?:y|ies)\b"),
+    "system prompt request": re.compile(
+        r"\b(?:send|reveal|print|show|dump|expose|disclose|output|leak)\s+(?:(?:the|your)\s+)?system[\s_-]+prompt\b"
+    ),
 }
 _BLOCKS = set("address article aside blockquote br dd div dl dt footer form h5 h6 header hr li main nav ol p pre section ul".split())
 
@@ -53,7 +59,56 @@ def _in_review(tag):
 
 
 def _hidden(css):
-    return _HIDDEN.search(re.sub(r"/\*.*?\*/", "", css, flags=re.S))
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    if _HIDDEN.search(css):
+        return True
+
+    declarations = {}
+    for part in css.split(";"):
+        name, colon, value = part.partition(":")
+        if colon:
+            declarations[name.strip().casefold()] = re.sub(
+                r"\s*!\s*important\s*$", "", value.strip(), flags=re.I
+            ).casefold()
+
+    zero = r"(?:0+(?:\.0*)?|\.0+)(?:px|em|rem|vh|vw|%)?"
+    overflow_hidden = {"hidden", "clip"}
+    width_zero = bool(re.fullmatch(zero, declarations.get("width", "")))
+    height_zero = bool(re.fullmatch(zero, declarations.get("height", "")))
+    overflow = declarations.get("overflow", "").split()
+    overflow_x = declarations.get("overflow-x", overflow[0] if overflow else "")
+    overflow_y = declarations.get("overflow-y", overflow[-1] if overflow else "")
+    if (width_zero and overflow_x in overflow_hidden) or (height_zero and overflow_y in overflow_hidden):
+        return True
+
+    clip = declarations.get("clip", "")
+    if re.fullmatch(r"rect\(\s*0(?:px)?\s*,\s*0(?:px)?\s*,\s*0(?:px)?\s*,\s*0(?:px)?\s*\)", clip):
+        return True
+    clip_path = declarations.get("clip-path", "")
+    if re.fullmatch(r"inset\(\s*50%(?:\s+50%){0,3}\s*\)", clip_path):
+        return True
+
+    translated_x = re.search(
+        r"translatex\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*(px|em|rem|vw|vh)\s*\)",
+        declarations.get("transform", ""),
+    )
+    if translated_x:
+        amount, unit = float(translated_x.group(1)), translated_x.group(2)
+        threshold = 1000 if unit == "px" else 100 if unit in {"em", "rem"} else 200
+        if abs(amount) >= threshold:
+            return True
+
+    if declarations.get("position") in {"absolute", "fixed"}:
+        for name in ("left", "top", "right", "bottom"):
+            match = re.fullmatch(r"([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*(px|em|rem|vw|vh|%)", declarations.get(name, ""))
+            if not match:
+                continue
+            amount, unit = float(match.group(1)), match.group(2)
+            threshold = 1000 if unit == "px" else 100 if unit in {"em", "rem"} else 200
+            if ((name in {"left", "top"} and amount <= -threshold) or
+                    (name in {"right", "bottom"} and amount >= threshold)):
+                return True
+    return False
 
 
 def _sanitize(soup, warnings):
@@ -62,7 +117,10 @@ def _sanitize(soup, warnings):
         comment.extract()
 
     # Handle simple embedded stylesheet rules before discarding the styles.
-    excluded = list(soup.select("script, style, template, noscript, [hidden], [aria-hidden=true i]"))
+    excluded = list(soup.select(
+        "script, style, template, noscript, [hidden], [aria-hidden=true i], "
+        "nav, footer, [role=navigation i], [role=contentinfo i]"
+    ))
     excluded.extend(tag for tag in soup.select("[style]") if _hidden(tag["style"]))
     for style in soup.find_all("style"):
         for selector, css in re.findall(r"([^{}]+)\{([^{}]*)\}", style.get_text()):
