@@ -29,3 +29,24 @@ def test_appellate_opinion_precedes_docket():
         ("https://ecf.ca1.uscourts.gov/opndir/example.pdf", "Opinion", "Example v. Agency"),
     ]
     assert finder._rank(rows, query, None, None)["results"][0]["url"] == rows[1][0]
+
+
+def test_majority_holding_opens_independently_of_later_queries(monkeypatch):
+    import reader
+
+    html = """<h2>Page 1</h2><p>Syllabus. Example v. Agency. Permit renewal.</p>
+    <h2>Page 2</h2><p>Opinion of the Court. The agency argued that permit renewal
+    was optional. Background facts follow. Several witnesses appeared.
+    The record was completed. We hold that permit rene- wal is mandatory.
+    No discretion remains. The order is affirmed.</p>"""
+    slices, warnings = reader._parse(html)
+    monkeypatch.setattr(reader, "_page", lambda *args: (html, slices, warnings))
+    url = "https://example.org/opinion.pdf"
+    query = "Example v. Agency majority opinion permit renewal holding"
+    first = reader.inspect_url(url, query)["outline"][0]
+    reader.inspect_url(url, "witnesses")
+    content = reader.open_slice(url, first["slice_id"])["content"]
+    assert "permit renewal is mandatory" in content
+    assert "optional" not in content
+    assert first["tokens"] == (len(content.encode()) + 3) // 4
+    assert not reader.open_slice(url, "s2.p999")["content"]

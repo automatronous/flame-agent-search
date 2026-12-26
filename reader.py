@@ -619,6 +619,52 @@ def _tokens(text):
     return [word for word in re.findall(r"[^\W_]+", text.casefold()) if word not in _STOP]
 
 
+def _opinion_windows(item):
+    """Stable sentence windows on scanned majority-opinion pages."""
+    if not re.fullmatch(r"Page \d+", item["title"]) or item["kind"] != "section":
+        return
+    heading = re.search(r"Opinion of the Court\.+", item["content"][:180], re.I)
+    if not heading:
+        return
+    text = re.sub(r"(?<=[a-z]{3})- (?=[a-z])", "", item["content"][heading.end():].strip())
+    sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z"])', text)
+    for i in range(max(1, len(sentences) - 2)):
+        content = " ".join(sentences[i:i + 3])
+        if content:
+            yield dict(item, slice_id=f"{item['slice_id']}.p{i}", content=content,
+                       preview=content[:120], tokens=(len(content.encode()) + 3) // 4)
+
+
+def _majority_passages(slices, query):
+    issue = re.search(r"\bmajority opinion\b(.+)", query, re.I)
+    if not issue:
+        return []
+    def roots(text):
+        return {w[:6] for w in _tokens(text) if w not in _LEGAL and len(w) > 2}
+
+    focus = roots(issue[1])
+    words = _tokens(issue[1])
+    phrases = set(zip(words, words[1:]))
+    candidates = []
+    for item in slices.values():
+        for window in _opinion_windows(item):
+            text = window["content"]
+            hits = focus & roots(text)
+            if len(hits) < 2:
+                continue
+            decision = re.search(r"\b(?:we (?:hold|conclude)|must|cannot|shall|unless)\b", text, re.I)
+            words = _tokens(text)
+            score = len(hits) + 2 * bool(decision) + 2 * len(phrases.intersection(zip(words, words[1:])))
+            if re.search(r"\bwe (?:hold|conclude)\b", text, re.I) and "holding" in _tokens(query):
+                score += 6
+            if re.search(r"\b(?:argued|contended|alleged)\b", text, re.I):
+                score -= 2
+            if re.match(r"[A-Z][a-z]+ ", text):
+                score += 0.1
+            candidates.append((score, window))
+    return [item for _, item in sorted(candidates, key=lambda pair: -pair[0])]
+
+
 def _rank_slices(slices, query):
     """BM25 over stable, independently openable passages and table windows."""
     terms = set(_tokens(query))
@@ -770,7 +816,7 @@ def inspect_url(url: str, query: str, account=None) -> dict:
         _, slices, warnings = _page(url, account)
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         return {"outline": [], "warnings": [_failure(exc)]}
-    ranked = _rank_slices(slices, query)
+    ranked = _majority_passages(slices, query)[:1] + _rank_slices(slices, query)
     _queries[url, account_fingerprint(account)] = query
     while len(_queries) > 64:
         _queries.popitem(last=False)
@@ -807,6 +853,9 @@ def open_slice(url: str, slice_id: str, account=None) -> dict:
         result["warnings"].append(_failure(exc))
         return result
     result["warnings"] = _notes(warnings)
+    base, sep, _ = slice_id.partition(".p")
+    if sep and base in slices:
+        slices = {w["slice_id"]: w for w in _opinion_windows(slices[base])}
     if slice_id not in slices:
         result["warnings"].append("Unknown slice ID.")
         return result
