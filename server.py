@@ -1,63 +1,80 @@
+"""Local agent-search/1 HTTP adapter."""
+
 import argparse
-from fastapi import FastAPI
-from pydantic import BaseModel
-from typing import Any, Optional
+import asyncio
+import logging
+from typing import Any
+
 import uvicorn
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict
 
-app = FastAPI()
+import finder
+import reader
 
-class FindRequest(BaseModel):
+app = FastAPI(redirect_slashes=False)
+log = logging.getLogger(__name__)
+TIMEOUT = 14.0
+
+
+class Request(BaseModel):
+    model_config = ConfigDict(extra="allow")
     contract: str
+    account: Any = None
+
+
+class FindRequest(Request):
     query: str
-    role: Optional[str] = None
-    freshness: Optional[dict[str, Any]] = None
-    source: Optional[dict[str, Any]] = None
+    role: Any = None
+    freshness: Any = None
+    source: Any = None
 
-class InspectRequest(BaseModel):
-    contract: str
+
+class InspectRequest(Request):
     url: str
     query: str
 
-class OpenRequest(BaseModel):
-    contract: str
+
+class OpenRequest(Request):
     url: str
     slice_id: str
 
+
+async def _reply(fn, args, fallback, limit=65536):
+    def run():
+        response = JSONResponse(fn(*args))
+        if len(response.body) >= limit:
+            raise ValueError("Oversize response")
+        return response
+
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(run), timeout=TIMEOUT)
+    except Exception as exc:
+        # Avoid logging account headers, URLs or upstream error bodies.
+        log.warning("%s failed (%s)", fn.__name__, type(exc).__name__)
+        return JSONResponse(fallback)
+
+
 @app.post("/find")
-def find(req: FindRequest):
-    return {
-        "results": [
-            {
-                "url": "https://example.org/ferry",
-                "title": f"Result for: {req.query}",
-                "date": "2026-12-26",
-                "trust": 0.9,
-                "why": f"Matches query (role={req.role or 'general'})."
-            }
-        ]
-    }
+async def find(req: FindRequest):
+    return await _reply(finder.find_results,
+                        (req.query, req.role, req.freshness, req.source, req.account),
+                        {"results": []})
+
 
 @app.post("/inspect")
-def inspect(req: InspectRequest):
-    return {
-        "outline": [
-            {
-                "slice_id": "s1",
-                "kind": "section",
-                "title": "Main section",
-                "preview": "Placeholder outline slice."
-            }
-        ],
-        "warnings": []
-    }
+async def inspect(req: InspectRequest):
+    return await _reply(reader.inspect_url, (req.url, req.query, req.account),
+                        {"outline": [], "warnings": ["Page unavailable or timed out."]})
+
 
 @app.post("/open")
-def open_slice(req: OpenRequest):
-    return {
-        "slice_id": req.slice_id,
-        "content": "Placeholder content for slice.",
-        "warnings": []
-    }
+async def open_slice(req: OpenRequest):
+    return await _reply(reader.open_slice, (req.url, req.slice_id, req.account),
+                        {"slice_id": req.slice_id[:200], "content": "",
+                         "warnings": ["Slice unavailable or timed out."]}, 262144)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
