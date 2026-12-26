@@ -148,6 +148,7 @@ The installed `produck@produck` plugin is enabled. Its listed skills support dra
 - Local smart-slicing milestone commit: `feat(reader): improve query-ranked content slicing` — `0b65b67`. Included `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`.
 - Final completion-sprint test-first findings: a weak Version-only table could tie with a stronger release prose answer; plural `versions`/`dates` failed to match singular table headers; and the sentence splitter selected the period in `U.S.`. These tests failed before the targeted fixes. Finder-style marked-header/related-link preservation, assets/revenue/population matrix cases, fetch URL/redirect limits, decimal/question/exclamation handling, newline fallback, and unpunctuated-text cases passed without additional implementation changes.
 - Final completion-sprint validation: `.venv\\Scripts\\python.exe -m unittest -v test_player3_reader test_reader test_engine` — 53 tests passed. `git diff --check` passed. Real Chromium check: no Playwright module and no local `ms-playwright` browser cache were available; no dependency was installed.
+- Local completion-sprint commit: `fix(reader): harden ranking and prose boundaries` — `a7ad23d`. Included `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`.
 
 ## Current work and next steps
 
@@ -162,5 +163,5 @@ The Player 3 implementation and final local validation sprint are complete on `s
 - Remaining limitations: no real Chromium test is possible in the current environment; the test suite uses mocked Playwright behavior. Uncommon CSS concealment, unusual table-header inference, and more benchmark phrasing remain unverified. These do not block the documented API contract but need full-team benchmark validation.
 - Compatibility: public signatures, response shapes, `_terms`, and account cache identity are unchanged. `_sanitize`’s exact class-selector behavior was exercised through `finder._extract`; broader live finder benchmark integration remains a team handoff item.
 - Handoff instructions: team lead should run the benchmark with Player 2’s real finder sources, review any pages whose site uses the three removed class markers for meaningful content, and run a real-browser smoke test after Playwright/Chromium is provisioned in the integration environment. Do not expose page dates or links without an API-contract decision.
-- Blockers/permissions: none. Final diff is limited to Player 3's reader, focused tests, and progress file. No push or merge.
+- Blockers/permissions: none. Local completion commit `a7ad23d` is on `samvesh`; no push or merge.
 - Exact next steps: (1) run the integrated finder/search benchmark and inspect class-marker false positives, (2) run real Chromium smoke cases in an environment that already provides Playwright, (3) add or adjust query/chunk fixtures only from benchmark evidence, (4) discuss any API date/link additions with Player 1 before implementation.
