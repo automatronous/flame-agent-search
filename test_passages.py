@@ -38,3 +38,11 @@ def test_year_of_event_in_layout_cell_beats_navigation():
     assert first["kind"] == "section"
     assert "1910" in first["content"]
     assert len(first["content"]) < 200
+
+
+def test_short_ranked_table_keeps_exact_region_and_headers():
+    header = "| Rank | Region | Before | After | Change |\n| --- | --- | --- | --- | --- |"
+    target = "| 2 | North | 3,100 | 3,900 | 800 |"
+    table = header + "\n| 1 | North Coast | 4,200 | 4,600 | 400 |\n" + target
+    assert reader._trim_rows(table, "North population change") == header + "\n" + target
+    assert reader._trim_rows(table, "Regional population change") == table

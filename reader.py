@@ -820,7 +820,8 @@ def _trim_rows(content, query):
     }:
         return content
     lines = content.split("\n")
-    if len(lines) <= 18:
+    short = len(lines) <= 18
+    if short and not any(re.match(r"^\|\s*(rank|pos|position)\s*\|", line, re.I) for line in lines):
         return content
     cut = next((i for i, line in enumerate(lines) if line.startswith("| ---")), None)
     if cut is None:
@@ -830,7 +831,7 @@ def _trim_rows(content, query):
         cells = [c.strip() for c in line.split("|")[1:-1]]
         name = next((c for c in cells if re.search(r"[A-Za-z]", c)), "")
         label = set(_tokens(re.sub(r"\(.*?\)|\[.*?\]", "", name)))
-        if label and (label & terms) and any(re.match(r"[+\-\u2212$]?\d", c) for c in cells):
+        if label and (label <= terms if short else label & terms) and any(re.match(r"[+\-\u2212$]?\d", c) for c in cells):
             rows.append(line)
     return "\n".join(lines[: cut + 1] + rows) if rows else content
 
