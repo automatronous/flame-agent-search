@@ -7,7 +7,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from collections import OrderedDict
 from concurrent.futures import Future
-from datetime import date
+from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from functools import lru_cache
 from random import uniform
@@ -469,6 +469,45 @@ def _official_links(query):
                 yield link, title, ""
 
 
+def _lts_search(query):
+    """Turn a dated LTS comparison into a shared discovery query."""
+    match = re.search(r"^(.+?)\s+(?:(previous)(?: to)?\s+)?(?:latest|newest)\s+LTS\b"
+                      r".*?as of ([a-z]+ \d{1,2},? \d{4})", query, re.I)
+    if not match:
+        return None
+    try:
+        cutoff = datetime.strptime(match[3].replace(",", ""), "%B %d %Y").date()
+        before = cutoff + timedelta(days=1)
+    except (ValueError, OverflowError):
+        return None
+    return f'{match[1]} "long-term support" release notes before:{before}', cutoff, bool(match[2])
+
+
+def _lts_editions(rows, cutoff):
+    editions = {}
+    for url, title, snippet in rows:
+        if not isinstance(url, str) or _NON_ENGLISH.search(url):
+            continue
+        version = re.search(r"\b(\d+\.\d+)\s+release(?:d| notes)\b", title, re.I)
+        if not version or not re.search(r"\b(?:long.term support|LTS)\b", snippet, re.I):
+            continue
+        # Release announcements often mention later support deadlines in the body.
+        stamp = re.search(r"/(\d{4}/[a-z]{3}/\d{1,2})/", url, re.I)
+        try:
+            if stamp:
+                published = datetime.strptime(stamp[1], "%Y/%b/%d").date()
+            else:
+                stamp = re.search(r"\b([A-Z][a-z]+ \d{1,2}, \d{4})", snippet[:160])
+                if not stamp:
+                    continue
+                published = datetime.strptime(stamp[1], "%B %d, %Y").date()
+        except ValueError:
+            continue
+        if published <= cutoff:
+            editions[url] = (published, version[1])
+    return editions
+
+
 def _discover(query, role, freshness=None):
     query = reader._clean(str(query))
     if not query:
@@ -493,6 +532,12 @@ def _discover(query, role, freshness=None):
     for backend in ("tavily", "exa"):
         key = os.getenv(backend.upper() + "_API_KEY")
         if key:
+            lts = _lts_search(query)
+            if lts:
+                search = lts[0]
+                merge(_cached(backend, search, lambda: _paid(backend, key, search, timeout()), deadline))
+                if enough() and len(set(_lts_editions(rows, lts[1]).values())) >= 2:
+                    return rows
             merge(_cached(backend, query, lambda: _paid(backend, key, query, timeout()), deadline))
             if enough():
                 return rows
@@ -511,6 +556,13 @@ def _discover(query, role, freshness=None):
 
 def _rank(rows, query, role, freshness):
     today = date.today()
+    lts = _lts_search(query)
+    editions = {}
+    if lts:
+        rows = list(rows)
+        editions = _lts_editions(rows, lts[1])
+        series = list(dict.fromkeys(v for _, v in sorted(editions.values(), reverse=True)))
+        target = series[int(lts[2])] if len(series) > int(lts[2]) else None
     terms = reader._terms(query)
     case = re.search(r"\b([\w'-]+)\s+v(?:s)?\.\s+([\w'-]+)", query, re.I)
     parties = {name.casefold() for name in case.groups()} if case else set()
@@ -594,7 +646,7 @@ def _rank(rows, query, role, freshness):
         )
         if len(intent_terms) > 1 and not core & words and not exact_report:
             continue
-        if len(intent_terms & words) < minimum_matches and not (exact_report or issuer_report):
+        if len(intent_terms & words) < minimum_matches and not (exact_report or issuer_report or url in editions):
             continue
         candidate_versions = {
             tuple(map(int, value.split("."))) for value in _NUMBERED_VERSION.findall(main + " " + snippet)
@@ -695,6 +747,8 @@ def _rank(rows, query, role, freshness):
         years = {d.year for d in dates}
         dates.extend(d for d in _dates(snippet) if not years or d.year in years)
         published = max(dates, default=None)
+        if url in editions:
+            published = editions[url][0]
         if published:
             reasons.append(f"date signal {published.isoformat()}")
             if year_terms:
@@ -755,7 +809,10 @@ def _rank(rows, query, role, freshness):
             score -= 12
         court_pdf = (case_match and host.endswith(".uscourts.gov")
                      and "/opndir/" in lower and lower.endswith(".pdf"))
-        priority = (not blocked, exact_report or court_pdf or issuer_report, case_match,
+        edition = url in editions and authoritative and not noise
+        priority = (not blocked, edition and editions[url][1] == target, edition,
+                    editions[url][0] if edition else date.min,
+                    exact_report or court_pdf or issuer_report, case_match,
                     role_match, authoritative, score, version, -index)
         if url not in ranked or priority > ranked[url][0]:
             ranked[url] = priority, result
