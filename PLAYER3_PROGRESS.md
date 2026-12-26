@@ -26,6 +26,7 @@ Quackathon × Hack the Flame 2.0, Produuck track: **Search for Agents**. The pro
 - Safety implementation commit: `1382948` — `fix(reader): filter transform-hidden and preserve technical text`.
 - Progress handoff commits: `ebbe0b7` — `docs(progress): record reader safety milestone`; `d93e55d` — `docs(progress): record account cache audit`.
 - Account-cache test commit: `4747ae6` — `test(reader): verify account cache isolation`.
+- Table extraction commit: `ace1552` — `fix(reader): improve irregular table extraction`.
 - The only remaining untracked file is the existing standard Python `.gitignore`; it is intentionally preserved and not part of Player 3 commits.
 - No push or merge has been made.
 
@@ -108,6 +109,7 @@ The installed `produck@produck` plugin is enabled. Its listed skills support dra
 - Local test milestone commit: `test(reader): verify account cache isolation` — `4747ae6` (short hash). No `reader.py` change was needed because the account isolation tests passed against the existing implementation.
 - Table test-first regressions: headerless table, ragged rows with empty cells/exact decimals, and combined rowspan/colspan headers each failed against the prior implementation. Existing `test_engine.py::test_nested_tables_and_spans` already covered nested tables and was kept unchanged.
 - Table implementation validation: `test_player3_reader.py` — 13 passed; `test_reader.py` — 4 passed; `test_engine.py` — 7 passed; `git diff --check` passed (only Git's existing LF-to-CRLF working-copy notice appeared).
+- Local table milestone commit: `fix(reader): improve irregular table extraction` — `ace1552` (short hash). Included `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`.
 
 ## Current work and next steps
 
@@ -120,5 +122,5 @@ The safety milestones and account/session cache tests are complete. The table mi
 - Tests run: all three new table regressions failed before implementation; after implementation `test_player3_reader.py` passed 13/13, `test_reader.py` 4/4, `test_engine.py` 7/7, and `git diff --check` passed.
 - Unfinished: table header inference for unusual markup and all-empty rows; remaining gaps include header/aside cleanup, meaningful short-fragment handling, and any date API decision.
 - Compatibility risks: no reader signatures or response formats changed; no `finder.py` dependency changes.
-- Blockers/permissions: no pending permission requests. Local commits `1382948`, `ebbe0b7`, and `4747ae6` are on `samvesh`; no push or merge.
-- Exact next steps: (1) commit the verified table milestone, (2) audit header/aside cleanup against extraction fixtures, (3) inspect short-fragment effects on ranking, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
+- Blockers/permissions: no pending permission requests. Local commits `1382948`, `ebbe0b7`, `4747ae6`, `d93e55d`, and `ace1552` are on `samvesh`; no push or merge.
+- Exact next steps: (1) audit header/aside cleanup against extraction fixtures, (2) inspect short-fragment effects on ranking, (3) review table behavior on unusual header markup/all-empty rows, (4) revisit metadata only if a non-breaking internal use or approved API contract is identified.
