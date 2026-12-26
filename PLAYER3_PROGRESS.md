@@ -123,6 +123,7 @@ The installed `produck@produck` plugin is enabled. Its listed skills support dra
 - Local JavaScript milestone commit: `fix(reader): improve javascript rendering fallback` — `6764ce7` (short hash). Included `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`.
 - Smart-slicing test-first check: the useful short fact test passed before implementation; the relevant population-table and unrelated year-only table tests failed. This demonstrated both a missing population cue and an overbroad numeric table boost.
 - Smart-slicing implementation validation: added population/populations and “many” numeric cues, and require a table to overlap at least one nonnumeric query term before applying the numeric table bonus. The short-fragment test still passes, and the existing slice/response format is unchanged. `test_player3_reader.py`, `test_reader.py`, and `test_engine.py` passed together: 33 tests total. `git diff --check` passed.
+- Local smart-slicing milestone commit: `feat(reader): improve query-ranked content slicing` — `0b65b67`. Included `reader.py`, `test_player3_reader.py`, and `PLAYER3_PROGRESS.md`.
 
 ## Current work and next steps
 
@@ -135,5 +136,5 @@ The safety, account/session isolation, table, JavaScript rendering, and first sm
 - Tests run: before the fix, the short-fact test passed and the two ranking regressions failed; after the fix, `test_player3_reader.py`, `test_reader.py`, and `test_engine.py` passed together (33 tests), and `git diff --check` passed.
 - Unfinished: ranking cues are intentionally small and need broader benchmark fixtures; 4,000-character chunking and repeated heading context on later chunks have not been benchmarked; live Chromium behavior remains unverified because tests mock Playwright; date API decisions remain open.
 - Compatibility risks: no reader signatures or response formats changed; no `finder.py` dependency changes.
-- Blockers/permissions: no pending permission requests. Local commit for this smart-slicing increment is pending final review/authorization to write Git metadata; no push or merge.
+- Blockers/permissions: no pending permission requests. Local commit `0b65b67` is on `samvesh`; no push or merge.
 - Exact next steps: (1) add benchmark fixtures for more numeric/table query types, (2) test long prose chunk relevance and heading context, (3) audit header/aside cleanup against extraction fixtures, (4) assess live Chromium behavior if an installed Playwright runtime is available, (5) revisit metadata only if a non-breaking internal use or approved API contract is identified.
