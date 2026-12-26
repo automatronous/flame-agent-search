@@ -26,6 +26,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import reader  # noqa: E402
 import server  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -629,6 +630,14 @@ def mock_site() -> Any:
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+@pytest.fixture(autouse=True)
+def _isolate_reader_cache() -> Any:
+    """Start each QA test with an empty reader._cache without breaking in-test reuse."""
+    reader._cache.clear()
+    yield
+    reader._cache.clear()
 
 
 @pytest.fixture()

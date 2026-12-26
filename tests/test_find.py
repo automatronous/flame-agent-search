@@ -57,10 +57,6 @@ def test_find_authoritative_source_ranks_above_seo_spam(
     assert results[0]["trust"] >= 0.7
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 1 discovery/ranking not yet implemented; server.py returns example.org/ferry.",
-)
 def test_find_official_docs_rank_above_unrelated_pages(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -81,10 +77,6 @@ def test_find_official_docs_rank_above_unrelated_pages(
     assert "docs" in results[0]["title"].lower() or "docs" in results[0]["url"].lower()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 1 freshness filter/ranking not yet implemented in server.py.",
-)
 def test_find_newer_version_preferred_with_freshness_constraint(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -104,10 +96,6 @@ def test_find_newer_version_preferred_with_freshness_constraint(
     assert "docs-v2" in results[0]["url"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 1 version-drift ranking not yet implemented in server.py.",
-)
 def test_find_older_and_newer_versions_ordered_newest_first(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -129,10 +117,6 @@ def test_find_older_and_newer_versions_ordered_newest_first(
     assert v2_idx < v1_idx
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 1 date extraction/conflict resolution not yet implemented.",
-)
 def test_find_conflicting_publication_and_modification_dates(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -164,10 +148,6 @@ def test_find_conflicting_publication_and_modification_dates(
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 1 missing-date handling not yet implemented; server hardcodes 2026-12-26.",
-)
 def test_find_missing_publication_date_returns_null(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -217,10 +197,6 @@ def test_find_deduplicates_duplicate_urls(client: TestClient, mock_site: dict) -
     assert len(urls) == len(set(urls)), f"Duplicate URLs found: {urls}"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 1 empty-result handling not yet implemented; server always returns 1 result.",
-)
 def test_find_empty_results_is_valid_reply(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -241,10 +217,6 @@ def test_find_empty_results_is_valid_reply(
     assert resp.json()["results"] == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 1 does not yet fetch optional source.search_url.",
-)
 def test_find_invokes_optional_source_search_url(
     client: TestClient, mock_site: dict
 ) -> None:
@@ -263,10 +235,6 @@ def test_find_invokes_optional_source_search_url(
     assert "/search" in mock_site["requests"], "Expected /find to request source.search_url"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 1 relevance filtering not yet implemented.",
-)
 def test_find_filters_irrelevant_or_misleading_results(
     client: TestClient, mock_site: dict
 ) -> None:

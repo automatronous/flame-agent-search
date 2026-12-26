@@ -181,10 +181,6 @@ def test_inspect_hidden_elements_flagged_as_injection_warning(
     assert "injection" in codes
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Player 2 HTML comment scanning for prompt injection not yet implemented.",
-)
 def test_inspect_html_comments_not_surfaced_as_trusted_outline_titles(
     client: TestClient, mock_site: dict
 ) -> None:
